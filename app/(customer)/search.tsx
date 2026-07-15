@@ -20,6 +20,7 @@ import {
   type Cleaner,
   type SearchCleanersParams,
 } from '@/lib/api/cleaners';
+import { dollarsToCents } from '@/lib/cleaner/onboarding';
 import { formatUsd } from '@/lib/format';
 
 const SF_LAT = 37.7749;
@@ -82,7 +83,7 @@ export default function SearchScreen() {
       date,
       duration,
       sortBy,
-      maxRate: maxRate < 150 ? maxRate : undefined,
+      maxRate: maxRate < 150 ? dollarsToCents(maxRate) : undefined,
       minRating: minRating > 0 ? minRating : undefined,
       services: selectedServices.length > 0 ? selectedServices : undefined,
       limit: 20,

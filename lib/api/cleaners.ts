@@ -33,6 +33,7 @@ export interface SearchCleanersParams {
   lng: number;
   radiusMeters?: number;
   minRating?: number;
+  /** Maximum hourly rate in integer cents. */
   maxRate?: number;
   services?: string[];
   sortBy?: 'distance' | 'rating' | 'price';
