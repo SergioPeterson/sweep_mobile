@@ -18,9 +18,8 @@ import { DurationPills } from '@/components/booking';
 import {
   searchCleaners,
   type Cleaner,
-  type SearchCleanersParams,
 } from '@/lib/api/cleaners';
-import { dollarsToCents } from '@/lib/cleaner/onboarding';
+import { buildCustomerCleanerSearchParams } from '@/lib/cleaner/searchFilters';
 import { formatUsd } from '@/lib/format';
 
 const SF_LAT = 37.7749;
@@ -76,18 +75,18 @@ export default function SearchScreen() {
   const [minRating, setMinRating] = useState(0);
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
 
-  const params: SearchCleanersParams = useMemo(
-    () => ({
-      lat,
-      lng,
-      date,
-      duration,
-      sortBy,
-      maxRate: maxRate < 150 ? dollarsToCents(maxRate) : undefined,
-      minRating: minRating > 0 ? minRating : undefined,
-      services: selectedServices.length > 0 ? selectedServices : undefined,
-      limit: 20,
-    }),
+  const params = useMemo(
+    () =>
+      buildCustomerCleanerSearchParams({
+        lat,
+        lng,
+        date,
+        duration,
+        sortBy,
+        maxRateDollars: maxRate,
+        minRating,
+        selectedServices,
+      }),
     [lat, lng, date, duration, sortBy, maxRate, minRating, selectedServices],
   );
 
