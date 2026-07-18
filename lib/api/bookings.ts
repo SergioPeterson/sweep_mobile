@@ -18,6 +18,12 @@ export interface Booking {
   recurrence?: BookingRecurrence | null;
   hours?: number;
   total: number;
+  pricing?: {
+    subtotal: number;
+    platformFee: number;
+    tip: number;
+    totalWithTip: number;
+  };
   address: {
     street: string;
     city: string;
@@ -26,9 +32,34 @@ export interface Booking {
     unit?: string;
   };
   accessInstructions?: string;
+  tip?: {
+    id: string;
+    amount: number;
+    status: string;
+    payoutStatus: string;
+    createdAt: string;
+  } | null;
+  dispute?: {
+    id: string;
+    status: string;
+    reason: string;
+    category: DisputeCategory;
+    details: string;
+    photoUrls: string[];
+    createdAt: string;
+  } | null;
+  canTipUntil?: string | null;
+  customerConfirmed?: boolean;
   reviewId?: string;
   createdAt: string;
 }
+
+export type DisputeCategory =
+  | 'quality'
+  | 'damage'
+  | 'no_show'
+  | 'incomplete'
+  | 'other';
 
 export interface HoldPricing {
   baseRateCents: number;
@@ -75,6 +106,54 @@ export async function startBooking(id: string): Promise<void> {
 
 export async function completeBooking(id: string): Promise<void> {
   await apiClient.post(`/bookings/${id}/complete`, {});
+}
+
+export async function confirmBookingCompletion(
+  bookingId: string,
+): Promise<{ success: boolean; alreadyConfirmed?: boolean }> {
+  const response = await apiClient.post(
+    `/bookings/${bookingId}/customer-confirm`,
+    {},
+  );
+  return response.data;
+}
+
+export async function createTip(
+  bookingId: string,
+  amountCents: number,
+): Promise<{
+  tip: { id: string; amount: number; status: string; createdAt: string };
+}> {
+  const response = await apiClient.post(`/bookings/${bookingId}/tip`, {
+    amountCents,
+  });
+  return response.data;
+}
+
+export async function createDispute(
+  bookingId: string,
+  params: {
+    category: DisputeCategory;
+    description: string;
+    photoUrls?: string[];
+  },
+): Promise<{
+  dispute: {
+    id: string;
+    bookingId: string;
+    reason: string;
+    category: DisputeCategory;
+    details: string;
+    photoUrls: string[];
+    status: string;
+    createdAt: string;
+  };
+}> {
+  const response = await apiClient.post(
+    `/bookings/${bookingId}/dispute`,
+    params,
+  );
+  return response.data;
 }
 
 export async function createHold(params: {
