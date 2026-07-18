@@ -1,14 +1,18 @@
 import { View, Text, TextInput, Pressable, StyleSheet, Alert } from 'react-native';
 import { useState } from 'react';
 import { useSignUp } from '@clerk/clerk-expo';
+import { useLocalSearchParams } from 'expo-router';
+import { parseReferralCode } from '@/lib/auth/referralCode';
 
 export default function SignupScreen() {
   const { signUp, setActive, isLoaded } = useSignUp();
+  const params = useLocalSearchParams<{ ref?: string }>();
   const [role, setRole] = useState<'customer' | 'cleaner'>('customer');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [referralCode, setReferralCode] = useState(() => parseReferralCode(params.ref) ?? '');
   const [pendingVerification, setPendingVerification] = useState(false);
   const [verificationCode, setVerificationCode] = useState('');
   const [loading, setLoading] = useState(false);
@@ -34,7 +38,10 @@ export default function SignupScreen() {
         lastName,
         emailAddress: email,
         password,
-        unsafeMetadata: { role },
+        unsafeMetadata: {
+          role,
+          referralCode: parseReferralCode(referralCode),
+        },
       });
 
       await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
@@ -186,6 +193,20 @@ export default function SignupScreen() {
           placeholder="At least 8 characters"
           secureTextEntry
         />
+
+        {role === 'customer' ? (
+          <>
+            <Text style={styles.label}>Referral Code (Optional)</Text>
+            <TextInput
+              style={styles.input}
+              value={referralCode}
+              onChangeText={setReferralCode}
+              placeholder="Enter a friend's code"
+              autoCapitalize="characters"
+              maxLength={32}
+            />
+          </>
+        ) : null}
 
         <Pressable
           style={[styles.button, loading && styles.buttonDisabled]}

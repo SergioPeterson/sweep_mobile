@@ -11,6 +11,7 @@ import { PlatformSyncBridge } from '../lib/auth/syncBridge';
 import { getDashboardRouteForRole } from '../lib/auth/roles';
 import { useAuthStore } from '../lib/stores/authStore';
 import { colors } from '../lib/constants/colors';
+import { DevicePushBridge } from '../components/notifications/DevicePushBridge';
 
 function ClerkTokenBridge() {
   const { getToken } = useAuth();
@@ -117,6 +118,7 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <ClerkTokenBridge />
           <PlatformSyncBridge />
+          <DevicePushBridge />
           <StatusBar style="auto" />
           <InitialRouteGuard>
             <Stack>
