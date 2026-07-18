@@ -40,6 +40,11 @@ export interface BonusAward {
   paidAt?: string | null;
 }
 
+export interface AdminBonusPeriod extends BonusPeriod {
+  awardCount: number;
+  totalDistributedCents: number;
+}
+
 export async function getCurrentBonusPeriod(): Promise<BonusPeriod> {
   const response = await apiClient.get('/bonuses/current');
   return response.data.period ?? response.data;
@@ -57,3 +62,23 @@ export async function getCleanerBonusAwards(params?: {
   return response.data;
 }
 
+export async function getAdminBonusPeriods(): Promise<AdminBonusPeriod[]> {
+  const response = await apiClient.get('/admin/bonuses/periods');
+  return response.data.periods ?? [];
+}
+
+export async function calculateBonusPeriod(
+  year: number,
+  month: number,
+): Promise<void> {
+  await apiClient.post('/admin/bonuses/calculate', { year, month });
+}
+
+export async function distributeBonusPeriod(
+  bonusPeriodId: string,
+): Promise<{ total: number; succeeded: number; failed: number }> {
+  const response = await apiClient.post('/admin/bonuses/distribute', {
+    bonusPeriodId,
+  });
+  return response.data.results;
+}
