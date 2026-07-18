@@ -5,7 +5,9 @@ import {
   StyleSheet,
   FlatList,
   RefreshControl,
+  TouchableOpacity,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { colors } from '@/lib/constants/colors';
 import { formatUsdFromCents } from '@/lib/format';
@@ -21,8 +23,9 @@ function formatDate(iso: string): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-function BookingCard({ booking }: { booking: AdminRecentBooking }) {
+function BookingCard({ booking, onPress }: { booking: AdminRecentBooking; onPress: () => void }) {
   return (
+    <TouchableOpacity activeOpacity={0.7} onPress={onPress}>
     <Card style={styles.bookingCard}>
       <View style={styles.bookingHeader}>
         <Text style={styles.bookingId}>{truncateId(booking.id)}</Text>
@@ -48,11 +51,14 @@ function BookingCard({ booking }: { booking: AdminRecentBooking }) {
           {formatUsdFromCents(booking.total)}
         </Text>
       </View>
+      <Text style={styles.historyLink}>View audit history</Text>
     </Card>
+    </TouchableOpacity>
   );
 }
 
 export default function AdminDashboardScreen() {
+  const router = useRouter();
   const [refreshing, setRefreshing] = useState(false);
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -148,7 +154,7 @@ export default function AdminDashboardScreen() {
       data={recentBookings}
       keyExtractor={(item) => item.id}
       ListHeaderComponent={header}
-      renderItem={({ item }) => <BookingCard booking={item} />}
+      renderItem={({ item }) => <BookingCard booking={item} onPress={() => router.push(`/(admin)/booking/${item.id}` as never)} />}
       ListEmptyComponent={
         <EmptyState
           title="No bookings yet"
@@ -283,5 +289,11 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: colors.forest700,
+  },
+  historyLink: {
+    color: colors.forest700,
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 8,
   },
 });

@@ -24,6 +24,16 @@ export interface AdminRecentBooking {
   status: string;
 }
 
+export interface AdminBookingTransition {
+  id: string;
+  fromStatus: string | null;
+  toStatus: string;
+  actor: string;
+  reason: string;
+  metadata: unknown;
+  createdAt: string;
+}
+
 export interface AdminDashboardResponse {
   stats: AdminDashboardStats;
   recentBookings: AdminRecentBooking[];
@@ -87,6 +97,13 @@ export interface AdminPayout {
 export async function getAdminDashboard(): Promise<AdminDashboardResponse> {
   const response = await apiClient.get('/admin/dashboard');
   return response.data;
+}
+
+export async function getAdminBookingHistory(
+  bookingId: string,
+): Promise<AdminBookingTransition[]> {
+  const response = await apiClient.get(`/admin/bookings/${bookingId}/history`);
+  return response.data.transitions;
 }
 
 export async function getAdminUsers(params?: {

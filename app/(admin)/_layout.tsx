@@ -46,6 +46,7 @@ export default function AdminLayout() {
         name="review-reports"
         options={{ href: null, title: 'Review Reports' }}
       />
+      <Tabs.Screen name="booking/[id]" options={{ href: null, title: 'Booking history' }} />
     </Tabs>
   );
 }
