@@ -11,6 +11,7 @@ import { router } from 'expo-router';
 import { colors } from '@/lib/constants/colors';
 import { Avatar, Button, Card } from '@/components/ui';
 import { LoadingScreen } from '@/components/ui';
+import { unregisterDevicePush } from '@/components/notifications/DevicePushBridge';
 
 export default function ProfileScreen() {
   const { user, isLoaded: userLoaded } = useUser();
@@ -24,6 +25,7 @@ export default function ProfileScreen() {
         style: 'destructive',
         onPress: async () => {
           try {
+            await unregisterDevicePush().catch(() => undefined);
             await signOut();
           } catch {
             Alert.alert('Error', 'Failed to sign out. Please try again.');
@@ -75,13 +77,32 @@ export default function ProfileScreen() {
 
           <View style={styles.menuDivider} />
 
-          <TouchableOpacity style={styles.menuItem} activeOpacity={0.7}>
+          <TouchableOpacity
+            style={styles.menuItem}
+            activeOpacity={0.7}
+            onPress={() => router.push('/(customer)/settings' as never)}
+          >
             <Text style={styles.menuIcon}>{'\uD83C\uDFE0'}</Text>
             <View style={styles.menuContent}>
               <Text style={styles.menuLabel}>Saved Addresses</Text>
               <Text style={styles.menuSublabel}>
                 Manage your cleaning locations
               </Text>
+            </View>
+            <Text style={styles.menuChevron}>{'>'}</Text>
+          </TouchableOpacity>
+
+          <View style={styles.menuDivider} />
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            activeOpacity={0.7}
+            onPress={() => router.push('/(customer)/bonuses' as never)}
+          >
+            <Text style={styles.menuIcon}>{'🏆'}</Text>
+            <View style={styles.menuContent}>
+              <Text style={styles.menuLabel}>Cleaner Bonus Pool</Text>
+              <Text style={styles.menuSublabel}>See quality and reliability rankings</Text>
             </View>
             <Text style={styles.menuChevron}>{'>'}</Text>
           </TouchableOpacity>

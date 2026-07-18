@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import { useUser, useAuth } from '@clerk/clerk-expo';
 import { colors } from '@/lib/constants/colors';
 import { Avatar, Button, StatusBadge, Card } from '@/components/ui';
+import { unregisterDevicePush } from '@/components/notifications/DevicePushBridge';
 
 export default function AdminProfileScreen() {
   const { user, isLoaded: isUserLoaded } = useUser();
@@ -13,7 +14,10 @@ export default function AdminProfileScreen() {
       {
         text: 'Sign Out',
         style: 'destructive',
-        onPress: () => signOut(),
+        onPress: async () => {
+          await unregisterDevicePush().catch(() => undefined);
+          await signOut();
+        },
       },
     ]);
   };
