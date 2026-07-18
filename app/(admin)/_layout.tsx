@@ -40,6 +40,7 @@ export default function AdminLayout() {
         name="profile"
         options={{ title: 'Profile', tabBarLabel: 'Profile' }}
       />
+      <Tabs.Screen name="booking/[id]/messages" options={{ href: null, title: 'Messages' }} />
     </Tabs>
   );
 }
