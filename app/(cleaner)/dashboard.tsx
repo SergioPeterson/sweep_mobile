@@ -5,11 +5,10 @@ import {
   ScrollView,
   TouchableOpacity,
   RefreshControl,
-  Alert,
 } from 'react-native';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'expo-router';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { colors } from '@/lib/constants/colors';
 import { StatCard, Card, StatusBadge, LoadingScreen, EmptyState } from '@/components/ui';
 import { formatUsdFromCents } from '@/lib/format';
@@ -18,12 +17,10 @@ import {
   getCleanerProfile,
   type DashboardBooking,
 } from '@/lib/api/cleaners';
-import { startBooking, completeBooking } from '@/lib/api/bookings';
 import { deriveOnboardingStatus } from '@/lib/cleaner/onboarding';
 
 export default function CleanerDashboardScreen() {
   const router = useRouter();
-  const queryClient = useQueryClient();
 
   const [selectedDate, setSelectedDate] = useState(new Date());
 
@@ -36,26 +33,6 @@ export default function CleanerDashboardScreen() {
   const dashboardQuery = useQuery({
     queryKey: ['cleaner-dashboard'],
     queryFn: getCleanerDashboard,
-  });
-
-  const startMutation = useMutation({
-    mutationFn: startBooking,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cleaner-dashboard'] });
-    },
-    onError: (err: Error) => {
-      Alert.alert('Error', err.message || 'Could not start booking.');
-    },
-  });
-
-  const completeMutation = useMutation({
-    mutationFn: completeBooking,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cleaner-dashboard'] });
-    },
-    onError: (err: Error) => {
-      Alert.alert('Error', err.message || 'Could not complete booking.');
-    },
   });
 
   // Redirect to setup if not onboarded
@@ -91,27 +68,7 @@ export default function CleanerDashboardScreen() {
   };
 
   const handleBookingAction = (booking: DashboardBooking) => {
-    const actions: Array<{ text: string; onPress?: () => void; style?: 'cancel' | 'destructive' }> = [];
-
-    if (booking.status === 'confirmed') {
-      actions.push({
-        text: 'Start',
-        onPress: () => startMutation.mutate(booking.id),
-      });
-    }
-    if (booking.status === 'in_progress') {
-      actions.push({
-        text: 'Complete',
-        onPress: () => completeMutation.mutate(booking.id),
-      });
-    }
-    actions.push({ text: 'Cancel', style: 'cancel' });
-
-    Alert.alert(
-      `${booking.customer}`,
-      `${formatTime(booking.startTime)} - ${formatTime(booking.endTime)}\n${booking.address.street}`,
-      actions,
-    );
+    router.push(`/(cleaner)/booking/${booking.id}` as never);
   };
 
   if (profileQuery.isLoading || dashboardQuery.isLoading) {
