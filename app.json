@@ -43,7 +43,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Sweep to attach selected photos to cleaning issue reports.",
+          "photosPermission": "Allow Sweep to attach selected photos to booking messages and cleaning issue reports.",
           "microphonePermission": false
         }
       ]

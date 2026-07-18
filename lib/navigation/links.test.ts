@@ -8,12 +8,15 @@ describe('mobile notification link routing', () => {
     );
   });
 
-  it('maps customer booking message links back to the booking detail when messages are not yet a dedicated screen', () => {
+  it('maps booking message links into the role-specific mobile thread', () => {
     expect(
       getMobileRouteForNotificationLink(
         'https://app.sweepcleaning.com/customer/bookings/booking_123/messages',
       ),
-    ).toBe('/(customer)/booking/booking_123');
+    ).toBe('/(customer)/booking/booking_123/messages');
+    expect(
+      getMobileRouteForNotificationLink('/cleaner/bookings/booking_123/messages'),
+    ).toBe('/(cleaner)/booking/booking_123/messages');
   });
 
   it('maps settings and notification inbox links for each role', () => {

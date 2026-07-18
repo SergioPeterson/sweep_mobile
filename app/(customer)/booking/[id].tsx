@@ -214,6 +214,12 @@ export default function BookingDetailScreen() {
         }}
       />
 
+      <Button
+        title="Message cleaner"
+        variant="secondary"
+        onPress={() => router.push(`/(customer)/booking/${booking.id}/messages` as never)}
+      />
+
       {/* Cancel button */}
       {canCancel && (
         <View style={styles.cancelSection}>

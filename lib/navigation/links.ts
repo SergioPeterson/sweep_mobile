@@ -16,7 +16,14 @@ export function getMobileRouteForNotificationLink(
     /^\/customer\/bookings\/([^/]+)\/messages$/,
   );
   if (customerBookingMessagesMatch) {
-    return `/(customer)/booking/${customerBookingMessagesMatch[1]}`;
+    return `/(customer)/booking/${customerBookingMessagesMatch[1]}/messages`;
+  }
+
+  const cleanerBookingMessagesMatch = pathname.match(
+    /^\/cleaner\/bookings\/([^/]+)\/messages$/,
+  );
+  if (cleanerBookingMessagesMatch) {
+    return `/(cleaner)/booking/${cleanerBookingMessagesMatch[1]}/messages`;
   }
 
   const customerBookingMatch = pathname.match(/^\/customer\/bookings\/([^/]+)$/);

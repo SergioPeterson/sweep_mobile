@@ -12,7 +12,8 @@ import { useQuery } from '@tanstack/react-query';
 import { colors } from '@/lib/constants/colors';
 import { formatUsdFromCents } from '@/lib/format';
 import { getAdminDashboard, type AdminRecentBooking } from '@/lib/api/admin';
-import { StatCard, Card, StatusBadge, LoadingScreen, EmptyState } from '@/components/ui';
+import { StatCard, Card, StatusBadge, LoadingScreen, EmptyState, Button } from '@/components/ui';
+import { router } from 'expo-router';
 
 function truncateId(id: string): string {
   return id.length > 8 ? `${id.slice(0, 8)}...` : id;
@@ -52,6 +53,12 @@ function BookingCard({ booking, onPress }: { booking: AdminRecentBooking; onPres
         </Text>
       </View>
       <Text style={styles.historyLink}>View audit history</Text>
+      <Button
+        title="Inspect messages"
+        size="sm"
+        variant="secondary"
+        onPress={() => router.push(`/(admin)/booking/${booking.id}/messages` as never)}
+      />
     </Card>
     </TouchableOpacity>
   );
