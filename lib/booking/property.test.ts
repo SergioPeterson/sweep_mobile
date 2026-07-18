@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   buildPetInfo,
+  buildBookingPropertyDetails,
   createEmptyPropertyForm,
   parsePhotoUrls,
   validatePropertyForm,
@@ -38,5 +39,24 @@ describe('property profiles', () => {
     form.squareFeet = '1000';
     form.photoUrlsText = 'not-a-url';
     expect(validatePropertyForm(form)).toContain('http');
+  });
+
+  test('builds the complete property snapshot used by hold and confirmation', () => {
+    const form = createEmptyPropertyForm();
+    form.label = 'Home';
+    form.propertyType = 'house';
+    form.bedrooms = '3';
+    form.bathrooms = '2';
+    form.parkingInfo = 'Driveway';
+    form.photoUrlsText = 'https://a.test/home.jpg';
+
+    expect(buildBookingPropertyDetails(form)).toMatchObject({
+      bedrooms: 3,
+      bathrooms: 2,
+      propertyLabel: 'Home',
+      propertyType: 'house',
+      parkingInfo: 'Driveway',
+      photoUrls: ['https://a.test/home.jpg'],
+    });
   });
 });
