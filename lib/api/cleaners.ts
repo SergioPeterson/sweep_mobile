@@ -181,6 +181,7 @@ export interface CleanerProfileResponse {
     radiusMeters: number;
     locationAddress: string;
     locationZip: string;
+    location?: { lat: number; lng: number } | null;
     photoUrl: string | null;
     rating: number;
     reviewCount: number;
