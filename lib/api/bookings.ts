@@ -30,6 +30,7 @@ export interface Booking {
   pricing?: {
     subtotal: number;
     platformFee: number;
+    creditApplied: number;
     tip: number;
     totalWithTip: number;
   };

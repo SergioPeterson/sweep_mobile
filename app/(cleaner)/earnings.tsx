@@ -15,7 +15,7 @@ import {
   LoadingScreen,
   EmptyState,
 } from '@/components/ui';
-import { formatUsdFromCents } from '@/lib/format';
+import { formatUsd, formatUsdFromCents } from '@/lib/format';
 import { getCleanerEarnings, type EarningsTransaction } from '@/lib/api/cleaners';
 import { getCleanerBonusSummary } from '@/lib/api/bonuses';
 
@@ -64,18 +64,18 @@ export default function EarningsScreen() {
         <Text style={styles.heroLabel}>
           {period === 'week' ? 'This Week' : period === 'month' ? 'This Month' : 'All Time'}
         </Text>
-        <Text style={styles.heroAmount}>{formatUsdFromCents(currentPeriodAmount)}</Text>
+        <Text style={styles.heroAmount}>{formatUsd(currentPeriodAmount)}</Text>
         <View style={styles.secondaryStats}>
           <View style={styles.secondaryStat}>
             <Text style={styles.secondaryValue}>
-              {formatUsdFromCents(summary?.pendingPayout ?? 0)}
+              {formatUsd(summary?.pendingPayout ?? 0)}
             </Text>
             <Text style={styles.secondaryLabel}>Pending</Text>
           </View>
           <View style={styles.secondaryDivider} />
           <View style={styles.secondaryStat}>
             <Text style={styles.secondaryValue}>
-              {formatUsdFromCents(summary?.totalAllTime ?? 0)}
+              {formatUsd(summary?.totalAllTime ?? 0)}
             </Text>
             <Text style={styles.secondaryLabel}>All time</Text>
           </View>
@@ -105,7 +105,7 @@ export default function EarningsScreen() {
         </Text>
       </View>
       <View style={styles.transactionRight}>
-        <Text style={styles.transactionAmount}>{formatUsdFromCents(item.amount)}</Text>
+        <Text style={styles.transactionAmount}>{formatUsd(item.amount)}</Text>
         <StatusBadge status={item.payoutStatus} />
       </View>
     </View>

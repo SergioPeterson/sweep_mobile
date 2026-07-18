@@ -10,7 +10,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { colors } from '@/lib/constants/colors';
-import { formatUsdFromCents } from '@/lib/format';
+import { formatUsd } from '@/lib/format';
 import { getAdminDashboard, type AdminRecentBooking } from '@/lib/api/admin';
 import { StatCard, Card, StatusBadge, LoadingScreen, EmptyState, Button } from '@/components/ui';
 import { router } from 'expo-router';
@@ -49,7 +49,7 @@ function BookingCard({ booking, onPress }: { booking: AdminRecentBooking; onPres
       <View style={styles.bookingFooter}>
         <Text style={styles.bookingDate}>{formatDate(booking.date)}</Text>
         <Text style={styles.bookingTotal}>
-          {formatUsdFromCents(booking.total)}
+          {formatUsd(booking.total)}
         </Text>
       </View>
       <Text style={styles.historyLink}>View audit history</Text>
@@ -107,12 +107,12 @@ export default function AdminDashboardScreen() {
           <StatCard label="Total Cleaners" value={String(stats.totalCleaners)} />
         </View>
         <View style={styles.statCell}>
-          <StatCard label="GMV" value={formatUsdFromCents(stats.gmv)} />
+          <StatCard label="GMV" value={formatUsd(stats.gmv)} />
         </View>
         <View style={styles.statCell}>
           <StatCard
             label="Platform Revenue"
-            value={formatUsdFromCents(stats.platformRevenue)}
+            value={formatUsd(stats.platformRevenue)}
           />
         </View>
       </View>
@@ -131,7 +131,7 @@ export default function AdminDashboardScreen() {
         <View style={styles.secondaryDivider} />
         <View style={styles.secondaryStat}>
           <Text style={styles.secondaryValue}>
-            {formatUsdFromCents(stats.averageBookingValue)}
+            {formatUsd(stats.averageBookingValue)}
           </Text>
           <Text style={styles.secondaryLabel}>Avg Value</Text>
         </View>
