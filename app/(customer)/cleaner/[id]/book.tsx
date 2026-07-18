@@ -64,6 +64,7 @@ import {
   type PropertyFormState,
 } from '@/lib/booking/property';
 import { formatUsd, formatUsdFromCents } from '@/lib/format';
+import { resolveCheckoutPricing } from '@/lib/booking/holdPricing';
 import {
   formatSavedPaymentMethodLabel,
   getFallbackPaymentMethodId,
@@ -408,9 +409,18 @@ export default function CleanerBookScreen() {
   const rate = cleaner?.hourlyRate ?? cleaner?.baseRate ?? 0;
   const estimatedSubtotalCents = Math.round(rate * duration * 100);
   const estimatedPlatformFeeCents = Math.round(estimatedSubtotalCents * PLATFORM_FEE_RATE);
-  const subtotalCents = preparedHold?.pricing.subtotalCents ?? estimatedSubtotalCents;
-  const platformFeeCents = preparedHold?.pricing.platformFeeCents ?? estimatedPlatformFeeCents;
-  const totalCents = preparedHold?.pricing.totalCents ?? subtotalCents + platformFeeCents;
+  const {
+    subtotalCents,
+    suppliesSurchargeCents,
+    recurringDiscountCents,
+    platformFeeCents,
+    creditAppliedCents,
+    customerTotalCents: totalCents,
+  } = resolveCheckoutPricing(
+    preparedHold?.pricing,
+    estimatedSubtotalCents,
+    estimatedPlatformFeeCents,
+  );
   const hasAddresses = savedAddresses.length > 0;
   const recurrenceSummary = formatBookingRecurrenceSummary(recurrence);
   const showAddressStep = Boolean(selectedTime);
@@ -1156,6 +1166,30 @@ export default function CleanerBookScreen() {
               {formatUsdFromCents(platformFeeCents)}
             </Text>
           </View>
+          {suppliesSurchargeCents > 0 ? (
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Cleaner supplies</Text>
+              <Text style={styles.summaryValue}>
+                {formatUsdFromCents(suppliesSurchargeCents)}
+              </Text>
+            </View>
+          ) : null}
+          {recurringDiscountCents > 0 ? (
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Recurring discount</Text>
+              <Text style={styles.summaryValue}>
+                -{formatUsdFromCents(recurringDiscountCents)}
+              </Text>
+            </View>
+          ) : null}
+          {creditAppliedCents > 0 ? (
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Referral credit</Text>
+              <Text style={styles.summaryValue}>
+                -{formatUsdFromCents(creditAppliedCents)}
+              </Text>
+            </View>
+          ) : null}
           <View style={[styles.summaryRow, styles.summaryTotalRow]}>
             <Text style={styles.summaryTotalLabel}>Total</Text>
             <Text style={styles.summaryTotalValue}>

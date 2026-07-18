@@ -40,8 +40,14 @@ export interface HoldPricing {
   hours: number;
   subtotalCents: number;
   serviceAddonsCents: number;
+  suppliesProvidedByCleaner: boolean;
+  suppliesSurchargeCents: number;
+  recurringDiscountCents: number;
+  recurringDiscountBps?: number;
   platformFeeCents: number;
   totalCents: number;
+  creditAppliedCents: number;
+  customerTotalCents: number;
   cleanerPayoutCents: number;
 }
 
