@@ -11,6 +11,7 @@ import { useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { colors } from '@/lib/constants/colors';
 import { Button, Card, StatusBadge, LoadingScreen } from '@/components/ui';
+import { CustomerBookingActions } from '@/components/booking';
 import { getBookingById, cancelBooking, type Booking } from '@/lib/api/bookings';
 import { formatUsdFromCents } from '@/lib/format';
 
@@ -214,6 +215,15 @@ export default function BookingDetailScreen() {
           />
         </View>
       )}
+
+      <CustomerBookingActions
+        booking={booking}
+        onChanged={async () => {
+          await queryClient.invalidateQueries({ queryKey: ['booking', id] });
+          await queryClient.invalidateQueries({ queryKey: ['myBookings'] });
+          await refetch();
+        }}
+      />
 
       {/* Booked on */}
       <Text style={styles.createdAt}>
