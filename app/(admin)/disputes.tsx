@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { colors } from '@/lib/constants/colors';
-import { formatUsdFromCents } from '@/lib/format';
+import { formatUsd } from '@/lib/format';
 import {
   getAdminDisputes,
   resolveDispute,
@@ -88,7 +88,7 @@ function DisputeCard({
           <View style={styles.partyColSmall}>
             <Text style={styles.partyLabel}>Total</Text>
             <Text style={styles.partyAmount}>
-              {formatUsdFromCents(dispute.total)}
+              {formatUsd(dispute.total)}
             </Text>
           </View>
         </View>
