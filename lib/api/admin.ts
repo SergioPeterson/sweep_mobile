@@ -24,6 +24,16 @@ export interface AdminRecentBooking {
   status: string;
 }
 
+export interface AdminBookingTransition {
+  id: string;
+  fromStatus: string | null;
+  toStatus: string;
+  actor: string;
+  reason: string;
+  metadata: unknown;
+  createdAt: string;
+}
+
 export interface AdminDashboardResponse {
   stats: AdminDashboardStats;
   recentBookings: AdminRecentBooking[];
@@ -51,9 +61,49 @@ export interface AdminDispute {
   total: number;
 }
 
+export type ReviewReportStatus = 'pending' | 'dismissed' | 'hidden';
+
+export interface AdminReviewReport {
+  id: string;
+  reason: string;
+  createdAt: string;
+  status: ReviewReportStatus;
+  review: {
+    id: string;
+    rating: number;
+    text: string | null;
+    isHidden: boolean;
+  };
+  cleanerName: string;
+  customerName: string;
+}
+
+export interface AdminPayout {
+  id: string;
+  bookingId: string | null;
+  cleanerId: string;
+  cleanerName: string;
+  amount: number;
+  currency: string;
+  status: 'pending' | 'processing' | 'succeeded' | 'failed' | 'cancelled';
+  failureReason: string | null;
+  retryCount: number;
+  stripeTransferId: string | null;
+  scheduledAt: string;
+  processedAt: string | null;
+  createdAt: string;
+}
+
 export async function getAdminDashboard(): Promise<AdminDashboardResponse> {
   const response = await apiClient.get('/admin/dashboard');
   return response.data;
+}
+
+export async function getAdminBookingHistory(
+  bookingId: string,
+): Promise<AdminBookingTransition[]> {
+  const response = await apiClient.get(`/admin/bookings/${bookingId}/history`);
+  return response.data.transitions;
 }
 
 export async function getAdminUsers(params?: {
@@ -81,4 +131,31 @@ export async function resolveDispute(
   notes?: string,
 ): Promise<void> {
   await apiClient.post(`/admin/disputes/${disputeId}/resolve`, { resolution, notes });
+}
+
+export async function getAdminReviewReports(params?: {
+  status?: ReviewReportStatus;
+}): Promise<AdminReviewReport[]> {
+  const response = await apiClient.get('/admin/review-reports', { params });
+  return response.data.reports ?? response.data;
+}
+
+export async function resolveAdminReviewReport(
+  reportId: string,
+  resolution: 'hide' | 'dismiss',
+): Promise<void> {
+  await apiClient.post(`/admin/review-reports/${reportId}/resolve`, {
+    resolution,
+  });
+}
+
+export async function getAdminPayouts(params?: {
+  status?: string;
+}): Promise<AdminPayout[]> {
+  const response = await apiClient.get('/admin/payouts', { params });
+  return response.data.payouts ?? response.data;
+}
+
+export async function retryPayout(payoutId: string): Promise<void> {
+  await apiClient.post(`/admin/payouts/${payoutId}/retry`);
 }
