@@ -55,6 +55,10 @@ export function getMobileRouteForNotificationLink(
     return '/(cleaner)/dashboard';
   }
 
+  if (pathname === '/cleaner/earnings') {
+    return '/(cleaner)/earnings';
+  }
+
   if (pathname === '/admin/notifications') return '/(admin)/notifications';
   if (pathname === '/admin/users') return '/(admin)/users';
   if (pathname === '/admin/disputes') return '/(admin)/disputes';

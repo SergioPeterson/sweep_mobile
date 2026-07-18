@@ -1,29 +1,35 @@
 import { useEffect } from 'react';
 import { AppState, Linking } from 'react-native';
 import { getCleanerProfile } from '@/lib/api/cleaners';
-import { isStripeConnectReturnUrl } from '@/lib/stripe/connect';
+import {
+  createStripeConnectStatusChecker,
+  isStripeConnectReturnUrl,
+} from '@/lib/stripe/connect';
 
 export function useStripeConnectReturn({
   enabled,
   onConnected,
+	onError,
 }: {
   enabled: boolean;
   onConnected: () => void;
+	onError?: (error: unknown) => void;
 }) {
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    let checking = false;
-    const checkStatus = async () => {
-      if (checking) return;
-      checking = true;
-      try {
+    const checkStatus = createStripeConnectStatusChecker({
+		loadStatus: async () => {
         const profile = await getCleanerProfile();
-        if (!cancelled && profile.cleaner.stripeOnboardingComplete) onConnected();
-      } finally {
-        checking = false;
-      }
-    };
+			return profile.cleaner.stripeOnboardingComplete;
+		},
+		onConnected: () => {
+			if (!cancelled) onConnected();
+		},
+		onError: (error) => {
+			if (!cancelled) onError?.(error);
+		},
+	});
     const appStateSubscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') void checkStatus();
     });
@@ -35,5 +41,5 @@ export function useStripeConnectReturn({
       appStateSubscription.remove();
       linkSubscription.remove();
     };
-  }, [enabled, onConnected]);
+  }, [enabled, onConnected, onError]);
 }

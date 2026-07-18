@@ -230,7 +230,17 @@ export default function CleanerSetupScreen() {
     void queryClient.invalidateQueries({ queryKey: ['cleaner-profile'] });
     setStep((current) => Math.min(current + 1, TOTAL_STEPS));
   }, [queryClient]);
-  useStripeConnectReturn({ enabled: awaitingStripe, onConnected: handleStripeConnected });
+  const handleStripeCheckError = useCallback((error: unknown) => {
+    Alert.alert(
+      'Could not verify Stripe setup',
+      error instanceof Error ? error.message : 'Check your connection and try again.',
+    );
+  }, []);
+  useStripeConnectReturn({
+    enabled: awaitingStripe,
+    onConnected: handleStripeConnected,
+    onError: handleStripeCheckError,
+  });
 
   const handleFinish = () => {
     queryClient.invalidateQueries({ queryKey: ['cleaner-profile'] });

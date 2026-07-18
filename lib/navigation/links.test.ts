@@ -32,6 +32,9 @@ describe('mobile notification link routing', () => {
     expect(getMobileRouteForNotificationLink('/cleaner/notifications')).toBe(
       '/(cleaner)/notifications',
     );
+		expect(getMobileRouteForNotificationLink('/cleaner/earnings')).toBe(
+			'/(cleaner)/earnings',
+		);
   });
 
   it('returns null for unsupported links', () => {

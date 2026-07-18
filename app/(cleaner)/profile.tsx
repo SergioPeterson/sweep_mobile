@@ -103,7 +103,17 @@ export default function CleanerProfileScreen() {
     void queryClient.invalidateQueries({ queryKey: ['cleaner-profile'] });
     Alert.alert('Stripe connected', 'Your payout account is ready.');
   }, [queryClient]);
-  useStripeConnectReturn({ enabled: awaitingStripe, onConnected: handleStripeConnected });
+  const handleStripeCheckError = useCallback((error: unknown) => {
+    Alert.alert(
+      'Could not verify Stripe setup',
+      error instanceof Error ? error.message : 'Check your connection and try again.',
+    );
+  }, []);
+  useStripeConnectReturn({
+    enabled: awaitingStripe,
+    onConnected: handleStripeConnected,
+    onError: handleStripeCheckError,
+  });
 
   // Load profile data into form
   useEffect(() => {
