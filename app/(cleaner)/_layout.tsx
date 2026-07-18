@@ -47,6 +47,7 @@ export default function CleanerLayout() {
       <Tabs.Screen name="settings" options={{ href: null }} />
       <Tabs.Screen name="notifications" options={{ href: null }} />
       <Tabs.Screen name="booking/[id]/messages" options={{ href: null, title: 'Messages' }} />
+      <Tabs.Screen name="booking/[id]" options={{ href: null, title: 'Booking details' }} />
     </Tabs>
   );
 }

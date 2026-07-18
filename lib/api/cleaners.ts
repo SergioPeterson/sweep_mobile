@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import type { CleaningChecklist, PropertyPetInfo, PropertyType } from '@/lib/booking/property';
 
 export type CleanerServiceType =
   | 'standard'
@@ -83,6 +84,20 @@ export interface DashboardBooking {
     unit?: string;
   };
   accessInstructions?: string;
+  parkingInfo?: string;
+  specialInstructions?: string;
+  propertyProfile?: {
+    label?: string;
+    type?: PropertyType;
+    bedrooms?: number;
+    bathrooms?: number;
+    squareFeet?: number;
+    parkingInfo?: string;
+    photoUrls?: string[];
+  };
+  cleaningChecklist?: CleaningChecklist;
+  petInfo?: PropertyPetInfo;
+  petSummary?: string;
   services: string[];
 }
 

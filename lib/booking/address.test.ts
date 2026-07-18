@@ -14,6 +14,7 @@ const baseAddress: UserAddress = {
   zip: '94105',
   isDefault: false,
   createdAt: '2026-04-09T00:00:00.000Z',
+  updatedAt: '2026-04-09T00:00:00.000Z',
 };
 
 describe('booking address helpers', () => {

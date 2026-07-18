@@ -1,5 +1,14 @@
 import { apiClient } from './client';
 import type { BookingRecurrence } from '../booking/recurrence';
+import type { CleaningChecklist, PropertyPetInfo, PropertyType } from '../booking/property';
+import type { CleaningChecklistCompletion } from '../booking/checklist';
+
+export type CleanerCancellationReason =
+  | 'sick'
+  | 'emergency'
+  | 'car_trouble'
+  | 'scheduling_conflict'
+  | 'other';
 
 export interface Booking {
   id: string;
@@ -23,6 +32,15 @@ export interface Booking {
     platformFee: number;
     tip: number;
     totalWithTip: number;
+  };
+  propertyProfile?: {
+    label?: string;
+    type?: PropertyType;
+    bedrooms?: number;
+    bathrooms?: number;
+    squareFeet?: number;
+    parkingInfo?: string;
+    photoUrls?: string[];
   };
   address: {
     street: string;
@@ -53,6 +71,12 @@ export interface Booking {
   seriesId?: string | null;
   rescheduleCount?: number;
   lastRescheduledAt?: string | null;
+  parkingInfo?: string;
+  specialInstructions?: string;
+  cleaningChecklist?: CleaningChecklist | null;
+  petInfo?: PropertyPetInfo | null;
+  petSummary?: string | null;
+  cleaningChecklistCompletion?: CleaningChecklistCompletion | null;
   reviewId?: string;
   createdAt: string;
 }
@@ -131,12 +155,25 @@ export async function cancelBooking(
   await apiClient.post(`/bookings/${id}/cancel`, { reason });
 }
 
+export async function cancelBookingAsCleaner(
+  id: string,
+  reason: CleanerCancellationReason,
+): Promise<void> {
+  await apiClient.post(`/bookings/${id}/cancel-by-cleaner`, { reason });
+}
+
 export async function startBooking(id: string): Promise<void> {
   await apiClient.post(`/bookings/${id}/start`, {});
 }
 
-export async function completeBooking(id: string): Promise<void> {
-  await apiClient.post(`/bookings/${id}/complete`, {});
+export async function completeBooking(
+  id: string,
+  checklistCompletion?: CleaningChecklistCompletion | null,
+): Promise<void> {
+  await apiClient.post(
+    `/bookings/${id}/complete`,
+    checklistCompletion ? { checklistCompletion } : {},
+  );
 }
 
 export async function confirmBookingCompletion(
