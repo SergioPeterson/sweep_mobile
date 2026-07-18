@@ -2,11 +2,16 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { AgentAccessSection } from '@/components/account/AgentAccessSection';
 import { NotificationPreferencesSection } from '@/components/account/NotificationPreferencesSection';
 import { PaymentMethodsManager } from '@/components/account/PaymentMethodsManager';
+import { PropertyProfilesSection } from '@/components/account/PropertyProfilesSection';
 import { colors } from '@/lib/constants/colors';
 
 export default function CustomerSettingsScreen() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <View style={styles.section}>
+        <PropertyProfilesSection />
+      </View>
+
       <View style={styles.section}>
         <PaymentMethodsManager />
       </View>

@@ -1,5 +1,10 @@
 import { apiClient } from './client';
 import type { BookingRecurrence } from '../booking/recurrence';
+import type {
+  CleaningChecklist,
+  PropertyPetInfo,
+  PropertyType,
+} from '../booking/property';
 
 export interface Booking {
   id: string;
@@ -35,8 +40,14 @@ export interface HoldPricing {
   hours: number;
   subtotalCents: number;
   serviceAddonsCents: number;
+  suppliesProvidedByCleaner: boolean;
+  suppliesSurchargeCents: number;
+  recurringDiscountCents: number;
+  recurringDiscountBps?: number;
   platformFeeCents: number;
   totalCents: number;
+  creditAppliedCents: number;
+  customerTotalCents: number;
   cleanerPayoutCents: number;
 }
 
@@ -81,6 +92,9 @@ export async function createHold(params: {
   cleanerId: string;
   startTime: string;
   endTime: string;
+  bedrooms?: number;
+  bathrooms?: number;
+  suppliesProvidedByCleaner?: boolean;
   recurrence?: BookingRecurrence | null;
 }): Promise<BookingHold> {
   const idempotencyKey = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -113,6 +127,14 @@ export async function confirmBooking(params: {
     unit?: string;
   };
   accessInstructions?: string;
+  parkingInfo?: string;
+  specialInstructions?: string;
+  cleaningChecklist?: CleaningChecklist | null;
+  propertyLabel?: string;
+  propertyType?: PropertyType;
+  squareFeet?: number;
+  photoUrls?: string[] | null;
+  petInfo?: PropertyPetInfo | null;
 }): Promise<Booking> {
   const response = await apiClient.post('/booking/confirm', params);
   return response.data.booking;
