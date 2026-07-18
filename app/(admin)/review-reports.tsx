@@ -22,7 +22,7 @@ function ReportCard({ report, onResolve, resolving }: { report: AdminReviewRepor
       <View style={styles.reviewBox}>
         <Text style={styles.stars}>{'★'.repeat(report.review.rating)}</Text>
         <Text style={styles.reviewText}>{report.review.text || 'No written review provided.'}</Text>
-        <Text style={styles.meta}>Customer: {report.customerName} · Cleaner: {report.cleanerName}</Text>
+        <Text style={styles.meta}>Customer: {report.review.customerName} · Cleaner: {report.review.cleanerName}</Text>
       </View>
       {report.status === 'pending' ? (
         <View style={styles.actions}>

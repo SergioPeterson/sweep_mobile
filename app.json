@@ -44,7 +44,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Sweep to attach selected photos to booking messages and cleaning issue reports.",
+          "photosPermission": "Allow Sweep to upload profile, property, insurance, message, and cleaning issue photos you select.",
           "microphonePermission": false
         }
       ]

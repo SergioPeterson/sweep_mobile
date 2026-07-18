@@ -13,7 +13,7 @@ const booking = (overrides: Partial<Booking> = {}): Booking => ({
   status: 'completed',
   startTime: '2026-07-17T17:00:00.000Z',
   endTime: '2026-07-17T20:00:00.000Z',
-  total: 10_800,
+  total: 108,
   address: {
     street: '123 Main St',
     city: 'San Francisco',
@@ -75,7 +75,7 @@ describe('getCustomerBookingActionState', () => {
 });
 
 test('getTipPresets calculates 15, 20, and 25 percent in cents', () => {
-  expect(getTipPresets(10_800)).toEqual([
+  expect(getTipPresets(108)).toEqual([
     { percent: 15, amountCents: 1_620 },
     { percent: 20, amountCents: 2_160 },
     { percent: 25, amountCents: 2_700 },
@@ -83,8 +83,8 @@ test('getTipPresets calculates 15, 20, and 25 percent in cents', () => {
 });
 
 test('parseCustomTipCents enforces the backend one-dollar and booking-total limits', () => {
-  expect(parseCustomTipCents('12.34', 10_800)).toBe(1_234);
-  expect(parseCustomTipCents('0.99', 10_800)).toBeNull();
-  expect(parseCustomTipCents('109', 10_800)).toBeNull();
-  expect(parseCustomTipCents('nope', 10_800)).toBeNull();
+  expect(parseCustomTipCents('12.34', 108)).toBe(1_234);
+  expect(parseCustomTipCents('0.99', 108)).toBeNull();
+  expect(parseCustomTipCents('109', 108)).toBeNull();
+  expect(parseCustomTipCents('nope', 108)).toBeNull();
 });

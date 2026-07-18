@@ -11,6 +11,7 @@ import {
 } from '@/lib/booking/property';
 import { colors } from '@/lib/constants/colors';
 import { Button } from '@/components/ui';
+import { PropertyPhotoPicker } from './PropertyPhotoPicker';
 
 const PRIORITIES: Array<{ value: CleaningPriority; label: string }> = [
   { value: 'skip', label: 'Skip' },
@@ -59,7 +60,7 @@ export function BookingPropertyDetailsEditor({ value, onChange, bringSupplies, o
       <View style={styles.switchRow}><View style={styles.switchCopy}><Text style={styles.label}>Cleaner brings supplies</Text><Text style={styles.hint}>Adds the cleaner's configured supply surcharge.</Text></View><Switch value={bringSupplies} onValueChange={onBringSuppliesChange} trackColor={{ false: colors.slate300, true: colors.forest200 }} thumbColor={bringSupplies ? colors.forest700 : colors.white} /></View>
       <Field label="Access instructions" value={value.accessInstructions} onChangeText={(next) => setValue('accessInstructions', next)} multiline placeholder="Gate code, lockbox, callbox, or arrival notes" />
       <Field label="Parking info" value={value.parkingInfo} onChangeText={(next) => setValue('parkingInfo', next)} multiline placeholder="Driveway, guest parking, garage, or street restrictions" />
-      <Field label="Property photo URLs" value={value.photoUrlsText} onChangeText={(next) => setValue('photoUrlsText', next)} multiline placeholder="Up to 6 photo URLs, one per line" />
+      <PropertyPhotoPicker value={value.photoUrlsText} onChange={(next) => setValue('photoUrlsText', next)} />
 
       <View style={styles.panel}>
         <View style={styles.switchRow}><Text style={styles.panelTitle}>This property has pets</Text><Switch value={value.hasPets} onValueChange={(next) => setValue('hasPets', next)} trackColor={{ false: colors.slate300, true: colors.forest200 }} thumbColor={value.hasPets ? colors.forest700 : colors.white} /></View>

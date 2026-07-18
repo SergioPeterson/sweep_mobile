@@ -1,10 +1,23 @@
 import { apiClient } from './client';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import {
   uploadMobileImage,
   type ImageUploadResource,
   type ImageUploadTicket,
   type MobileImageAsset,
 } from '../booking/imageUpload';
+
+const SUPPORTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+export async function normalizeUploadAsset(asset: MobileImageAsset): Promise<MobileImageAsset> {
+  const contentType = asset.mimeType?.toLowerCase() ?? 'image/jpeg';
+  if (SUPPORTED_IMAGE_TYPES.has(contentType)) return asset;
+  const converted = await manipulateAsync(asset.uri, [], {
+    compress: 0.85,
+    format: SaveFormat.JPEG,
+  });
+  return { uri: converted.uri, fileName: 'upload.jpg', mimeType: 'image/jpeg' };
+}
 
 export async function uploadImage(
   asset: MobileImageAsset,
@@ -19,5 +32,6 @@ export async function uploadImage(
       return response.data;
     },
     fetch,
+		convertToJpeg: normalizeUploadAsset,
   });
 }

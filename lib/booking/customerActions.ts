@@ -28,25 +28,25 @@ export function getCustomerBookingActionState(
   };
 }
 
-export function getTipPresets(totalCents: number): Array<{
+export function getTipPresets(totalDollars: number): Array<{
   percent: 15 | 20 | 25;
   amountCents: number;
 }> {
   return ([15, 20, 25] as const).map((percent) => ({
     percent,
-    amountCents: Math.max(100, Math.round((totalCents * percent) / 100)),
+    amountCents: Math.max(100, Math.round(totalDollars * percent)),
   }));
 }
 
 export function parseCustomTipCents(
   value: string,
-  bookingTotalCents: number,
+  bookingTotalDollars: number,
 ): number | null {
   const amountCents = Math.round(Number(value) * 100);
   if (
     !Number.isFinite(amountCents) ||
     amountCents < 100 ||
-    amountCents > bookingTotalCents
+    amountCents > Math.round(bookingTotalDollars * 100)
   ) {
     return null;
   }

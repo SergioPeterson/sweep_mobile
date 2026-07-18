@@ -249,13 +249,16 @@ export default function CleanerBookingDetailScreen() {
           </DetailSection>
         ) : null}
 
+        <View style={styles.actions}>
+          <Button
+            title="Message customer"
+            variant="secondary"
+            onPress={() => router.push(`/(cleaner)/booking/${booking.id}/messages` as never)}
+          />
+        </View>
+
         {canAct ? (
           <View style={styles.actions}>
-            <Button
-              title="Message customer"
-              variant="secondary"
-              onPress={() => router.push(`/(cleaner)/booking/${booking.id}/messages` as never)}
-            />
             {booking.status === 'confirmed' ? <Button title="Start job" loading={startMutation.isPending} disabled={startMutation.isPending} onPress={() => startMutation.mutate()} /> : null}
             {booking.status === 'in_progress' && !showCompletion ? <Button title="Complete job" onPress={() => booking.cleaningChecklist ? setShowCompletion(true) : completeMutation.mutate()} loading={completeMutation.isPending} disabled={completeMutation.isPending} /> : null}
             {!showCancellation ? <Button title="I can't make it" variant="ghost" onPress={() => setShowCancellation(true)} /> : null}

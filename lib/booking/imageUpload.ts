@@ -18,7 +18,10 @@ export interface ImageUploadDependencies {
     resource: ImageUploadResource;
   }) => Promise<ImageUploadTicket>;
   fetch: typeof fetch;
+  convertToJpeg?: (asset: MobileImageAsset) => Promise<MobileImageAsset>;
 }
+
+const SUPPORTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 function getFileExtension(asset: MobileImageAsset): string {
   const source = asset.fileName ?? asset.uri;
@@ -31,14 +34,22 @@ export async function uploadMobileImage(
   resource: ImageUploadResource,
   dependencies: ImageUploadDependencies,
 ): Promise<string> {
-  const contentType = asset.mimeType ?? 'image/jpeg';
+	let uploadAsset = asset;
+	const sourceType = asset.mimeType?.toLowerCase() ?? 'image/jpeg';
+	if (!SUPPORTED_IMAGE_TYPES.has(sourceType)) {
+		if (!dependencies.convertToJpeg) {
+			throw new Error('This photo format must be converted to JPEG before upload');
+		}
+		uploadAsset = await dependencies.convertToJpeg(asset);
+	}
+	const contentType = uploadAsset.mimeType ?? 'image/jpeg';
   const ticket = await dependencies.requestTicket({
     contentType,
-    fileExtension: getFileExtension(asset),
+    fileExtension: getFileExtension(uploadAsset),
     resource,
   });
 
-  const imageResponse = await dependencies.fetch(asset.uri);
+  const imageResponse = await dependencies.fetch(uploadAsset.uri);
   if (!imageResponse.ok) {
     throw new Error('Could not read the selected image');
   }

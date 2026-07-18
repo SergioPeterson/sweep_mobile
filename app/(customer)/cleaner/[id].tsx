@@ -133,7 +133,7 @@ export default function CleanerProfileScreen() {
           {cleaner.petFriendly ? <Text style={styles.trustBadge}>Pet friendly</Text> : null}
           {cleaner.bringsOwnSupplies ? (
             <Text style={styles.trustBadge}>
-              Brings supplies{cleaner.suppliesSurcharge ? ` (+${formatUsd(cleaner.suppliesSurcharge / 100)})` : ''}
+              Brings supplies{cleaner.suppliesSurcharge ? ` (+${formatUsd(cleaner.suppliesSurcharge)})` : ''}
             </Text>
           ) : null}
         </View>

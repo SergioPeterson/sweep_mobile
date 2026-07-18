@@ -35,6 +35,7 @@ import {
 } from '@/lib/booking/property';
 import { colors } from '@/lib/constants/colors';
 import { Button, Card } from '@/components/ui';
+import { PropertyPhotoPicker } from '@/components/booking/PropertyPhotoPicker';
 
 const PRIORITY_OPTIONS: Array<{ value: CleaningPriority; label: string }> = [
   { value: 'skip', label: 'Skip' },
@@ -207,7 +208,7 @@ function PropertyEditor({
       <Field label="Approx. square feet" value={form.squareFeet} onChangeText={(value) => setValue('squareFeet', value)} keyboardType="number-pad" placeholder="1500" />
       <Field label="Access instructions" value={form.accessInstructions} onChangeText={(value) => setValue('accessInstructions', value)} multiline placeholder="Gate code, lockbox, callbox, or arrival notes" />
       <Field label="Parking info" value={form.parkingInfo} onChangeText={(value) => setValue('parkingInfo', value)} multiline placeholder="Driveway, guest parking, street cleaning, or garage details" />
-      <Field label="Property photos" value={form.photoUrlsText} onChangeText={(value) => setValue('photoUrlsText', value)} multiline placeholder="Paste up to 6 photo URLs, one per line" />
+      <PropertyPhotoPicker value={form.photoUrlsText} onChange={(value) => setValue('photoUrlsText', value)} />
 
       <View style={styles.panel}>
         <View style={styles.switchRow}>

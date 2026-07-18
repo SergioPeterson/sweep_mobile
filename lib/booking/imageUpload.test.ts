@@ -53,3 +53,43 @@ test('uploadMobileImage rejects an unsuccessful object-store upload', async () =
     ),
   ).rejects.toThrow('Failed to upload image');
 });
+
+test('uploadMobileImage converts unsupported HEIC photos to JPEG before requesting a ticket', async () => {
+  const requestTicket = mock(async () => ({
+    uploadUrl: 'https://upload.test/property.jpg',
+    publicUrl: 'https://cdn.test/property.jpg',
+  }));
+  const convertToJpeg = mock(async () => ({
+    uri: 'file:///tmp/converted.jpg',
+    fileName: 'converted.jpg',
+    mimeType: 'image/jpeg',
+  }));
+  const fetchMock = mock(async (input: string | URL | Request) =>
+    String(input).startsWith('file:')
+      ? new Response(new Blob(['jpeg-bytes'], { type: 'image/jpeg' }))
+      : new Response(null, { status: 200 }),
+  );
+
+  await expect(
+    uploadMobileImage(
+      {
+        uri: 'file:///tmp/iphone-photo.heic',
+        fileName: 'iphone-photo.heic',
+        mimeType: 'image/heic',
+      },
+      'profile',
+      {
+        requestTicket,
+        fetch: fetchMock as unknown as typeof fetch,
+        convertToJpeg,
+      },
+    ),
+  ).resolves.toBe('https://cdn.test/property.jpg');
+
+  expect(convertToJpeg).toHaveBeenCalledTimes(1);
+  expect(requestTicket).toHaveBeenCalledWith({
+    contentType: 'image/jpeg',
+    fileExtension: 'jpg',
+    resource: 'profile',
+  });
+});

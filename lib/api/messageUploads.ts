@@ -1,12 +1,6 @@
-import { apiClient } from './client';
-import { uploadMessageImage, type MessageImageAsset } from '../messages/imageUpload';
+import type { MobileImageAsset } from '../booking/imageUpload';
+import { uploadImage } from './uploads';
 
-export async function uploadBookingMessageImage(asset: MessageImageAsset): Promise<string> {
-  return uploadMessageImage(asset, {
-    requestTicket: async (input) => {
-      const response = await apiClient.post('/uploads/presigned-url', input);
-      return response.data;
-    },
-    fetch,
-  });
+export async function uploadBookingMessageImage(asset: MobileImageAsset): Promise<string> {
+  return uploadImage(asset, 'message');
 }

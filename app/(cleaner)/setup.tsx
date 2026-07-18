@@ -98,7 +98,7 @@ export default function CleanerSetupScreen() {
       }
 
       // Pre-fill from existing profile
-      if (p.baseRate > 0) setRateDollars(Math.round(p.baseRate / 100));
+      if (p.baseRate > 0) setRateDollars(p.baseRate);
       if (p.services.length > 0) {
         setSelectedServices(p.services.map((s) => s.type as CleanerServiceType));
       }

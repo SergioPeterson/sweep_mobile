@@ -1,5 +1,6 @@
 import { apiClient } from './client';
 import type { VerificationStatus } from './cleaners';
+import { parseAdminReviewReportsResponse } from '../admin/reviewReports';
 
 export interface AdminDashboardStats {
   totalUsers: number;
@@ -89,9 +90,9 @@ export interface AdminReviewReport {
     rating: number;
     text: string | null;
     isHidden: boolean;
+    cleanerName: string;
+    customerName: string;
   };
-  cleanerName: string;
-  customerName: string;
 }
 
 export interface AdminPayout {
@@ -167,7 +168,7 @@ export async function getAdminReviewReports(params?: {
   status?: ReviewReportStatus;
 }): Promise<AdminReviewReport[]> {
   const response = await apiClient.get('/admin/review-reports', { params });
-  return response.data.reports ?? response.data;
+  return parseAdminReviewReportsResponse(response.data);
 }
 
 export async function resolveAdminReviewReport(

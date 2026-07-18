@@ -98,14 +98,14 @@ export default function CleanerProfileScreen() {
     if (!profileQuery.data) return;
     const p = profileQuery.data.cleaner;
     setBio(p.bio);
-    setRateDollars(p.baseRate > 0 ? Math.round(p.baseRate / 100) : 45);
+    setRateDollars(p.baseRate > 0 ? p.baseRate : 45);
     setSelectedServices(p.services.map((s) => s.type as CleanerServiceType));
     setMinHours(p.minHours > 0 ? p.minHours : 3);
     setZip(p.locationZip || '');
     setPetFriendly(p.petFriendly ?? false);
     setPetPreferenceNotes(p.petPreferenceNotes ?? '');
     setBringsOwnSupplies(p.supplies?.bringsOwnSupplies ?? false);
-    setSuppliesSurcharge(String((p.supplies?.surcharge ?? 0) / 100));
+    setSuppliesSurcharge(String(p.supplies?.surcharge ?? 0));
     setSuppliesDescription(p.supplies?.description ?? '');
     setHomeSizePrices((p.homeSizePrices ?? []).map((price) => ({
       bedrooms: String(price.bedrooms),

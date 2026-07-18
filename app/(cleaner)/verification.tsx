@@ -1,10 +1,12 @@
 import { Alert, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useState } from 'react';
+import * as ImagePicker from 'expo-image-picker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, LoadingScreen, StatusBadge } from '@/components/ui';
 import { getCleanerProfile, submitCleanerBackgroundCheck, submitCleanerInsurance } from '@/lib/api/cleaners';
 import { isValidBackgroundCheckDateOfBirth } from '@/lib/cleaner/onboarding';
 import { colors } from '@/lib/constants/colors';
+import { uploadImage } from '@/lib/api/uploads';
 
 export default function CleanerVerificationScreen() {
   const queryClient = useQueryClient();
@@ -13,6 +15,7 @@ export default function CleanerVerificationScreen() {
   const [providerName, setProviderName] = useState('');
   const [policyLast4, setPolicyLast4] = useState('');
   const [proofUrl, setProofUrl] = useState('');
+  const [uploadingProof, setUploadingProof] = useState(false);
   const profileQuery = useQuery({ queryKey: ['cleaner-profile'], queryFn: getCleanerProfile });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['cleaner-profile'] });
   const backgroundMutation = useMutation({
@@ -30,6 +33,29 @@ export default function CleanerVerificationScreen() {
     onSuccess: async () => { await refresh(); Alert.alert('Submitted', 'Your insurance selection has been saved.'); },
     onError: (error: Error) => Alert.alert('Could not submit', error.message),
   });
+
+  const chooseProof = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Photo access needed', 'Allow photo access to add your insurance proof.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: false,
+      quality: 0.9,
+    });
+    const asset = result.assets?.[0];
+    if (result.canceled || !asset) return;
+    setUploadingProof(true);
+    try {
+      setProofUrl(await uploadImage(asset, 'profile'));
+    } catch (error) {
+      Alert.alert('Proof upload failed', error instanceof Error ? error.message : 'Could not upload the selected proof.');
+    } finally {
+      setUploadingProof(false);
+    }
+  };
 
   if (profileQuery.isLoading) return <LoadingScreen />;
   const profile = profileQuery.data?.cleaner;
@@ -49,8 +75,8 @@ export default function CleanerVerificationScreen() {
         <View style={styles.headingRow}><Text style={styles.title}>Insurance</Text><StatusBadge status={profile?.insurance?.status ?? 'not_started'} /></View>
         <Text style={styles.description}>Use Sweep coverage or submit proof of your own policy.</Text>
         <View style={styles.switchRow}><Text style={styles.label}>I have my own policy</Text><Switch value={hasOwnInsurance} onValueChange={setHasOwnInsurance} /></View>
-        {hasOwnInsurance ? <><TextInput style={styles.input} value={providerName} onChangeText={setProviderName} placeholder="Insurance provider" /><TextInput style={styles.input} value={policyLast4} onChangeText={(value) => setPolicyLast4(value.replace(/\D/g, '').slice(0, 4))} placeholder="Policy number last 4" keyboardType="number-pad" /><TextInput style={styles.input} value={proofUrl} onChangeText={setProofUrl} placeholder="Proof document URL" autoCapitalize="none" keyboardType="url" /></> : null}
-        <Button title={hasOwnInsurance ? 'Submit insurance' : 'Use Sweep coverage'} onPress={() => insuranceMutation.mutate()} disabled={!canSubmitInsurance || insuranceMutation.isPending} loading={insuranceMutation.isPending} />
+        {hasOwnInsurance ? <><TextInput style={styles.input} value={providerName} onChangeText={setProviderName} placeholder="Insurance provider" /><TextInput style={styles.input} value={policyLast4} onChangeText={(value) => setPolicyLast4(value.replace(/\D/g, '').slice(0, 4))} placeholder="Policy number last 4" keyboardType="number-pad" /><Text style={styles.description}>{proofUrl ? 'Insurance proof uploaded.' : 'Choose a photo of your insurance card or policy proof.'}</Text><Button title={uploadingProof ? 'Uploading proof...' : proofUrl ? 'Replace proof' : 'Choose proof photo'} variant="secondary" onPress={() => void chooseProof()} loading={uploadingProof} disabled={uploadingProof} /></> : null}
+        <Button title={hasOwnInsurance ? 'Submit insurance' : 'Use Sweep coverage'} onPress={() => insuranceMutation.mutate()} disabled={!canSubmitInsurance || insuranceMutation.isPending || uploadingProof} loading={insuranceMutation.isPending} />
       </Card>
     </ScrollView>
   );

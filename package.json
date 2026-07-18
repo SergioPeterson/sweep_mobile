@@ -7,7 +7,11 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "bun test"
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "export:ios": "expo export --platform ios",
+    "export:android": "expo export --platform android",
+    "test:ci": "bun run typecheck && bun run test && bun run export:ios && bun run export:android"
   },
   "dependencies": {
     "@clerk/clerk-expo": "^2.19.22",
@@ -18,6 +22,7 @@
     "expo-asset": "~11.0.5",
     "expo-constants": "~17.0.8",
     "expo-image-picker": "~16.0.6",
+    "expo-image-manipulator": "~13.0.6",
     "expo-device": "~7.0.3",
     "expo-linking": "~7.0.5",
     "expo-notifications": "~0.29.14",
