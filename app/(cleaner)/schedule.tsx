@@ -13,8 +13,12 @@ import { colors } from '@/lib/constants/colors';
 import { SegmentedControl, LoadingScreen } from '@/components/ui';
 import {
   getCleanerProfile,
+  getCleanerBlackouts,
+  addCleanerBlackout,
+  deleteCleanerBlackout,
   saveCleanerAvailability,
 } from '@/lib/api/cleaners';
+import { buildHourlyBlackout, findHourlyBlackout } from '@/lib/cleaner/blackouts';
 import {
   type DayKey,
   DAY_LABELS,
@@ -57,6 +61,26 @@ export default function ScheduleScreen() {
   const profileQuery = useQuery({
     queryKey: ['cleaner-profile'],
     queryFn: getCleanerProfile,
+  });
+
+  const blackoutsQuery = useQuery({
+    queryKey: ['cleaner-blackouts'],
+    queryFn: getCleanerBlackouts,
+  });
+
+  const addBlackoutMutation = useMutation({
+    mutationFn: (hour: number) => addCleanerBlackout({
+      ...buildHourlyBlackout(selectedDate, hour),
+      reason: 'Blocked in mobile schedule',
+    }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cleaner-blackouts'] }),
+    onError: (err: Error) => Alert.alert('Could not block time', err.message),
+  });
+
+  const deleteBlackoutMutation = useMutation({
+    mutationFn: deleteCleanerBlackout,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cleaner-blackouts'] }),
+    onError: (err: Error) => Alert.alert('Could not remove block', err.message),
   });
 
   const saveMutation = useMutation({
@@ -113,6 +137,13 @@ export default function ScheduleScreen() {
   };
 
   const toggleSlot = (hour: number) => {
+    if (mode === 'blocked') {
+      const existing = findHourlyBlackout(blackoutsQuery.data ?? [], selectedDate, hour);
+      if (existing) deleteBlackoutMutation.mutate(existing.id);
+      else addBlackoutMutation.mutate(hour);
+      return;
+    }
+
     const dayKey = DAY_INDEX_TO_KEY[selectedDate.getDay()];
 
     setSlots((prev) => {
@@ -143,6 +174,15 @@ export default function ScheduleScreen() {
   };
 
   const deleteSlot = (hour: number) => {
+    const blackout = findHourlyBlackout(blackoutsQuery.data ?? [], selectedDate, hour);
+    if (blackout) {
+      Alert.alert('Remove block', `Make ${HOUR_LABELS[hour]} available again?`, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: () => deleteBlackoutMutation.mutate(blackout.id) },
+      ]);
+      return;
+    }
+
     const dayKey = DAY_INDEX_TO_KEY[selectedDate.getDay()];
 
     Alert.alert('Remove slot', `Remove the ${HOUR_LABELS[hour]} slot?`, [
@@ -280,7 +320,8 @@ export default function ScheduleScreen() {
       {/* Time slots */}
       <ScrollView style={styles.slotsScroll} showsVerticalScrollIndicator={false}>
         {HOURS.map((hour) => {
-          const slotMode = slots.get(hour);
+          const blackout = findHourlyBlackout(blackoutsQuery.data ?? [], selectedDate, hour);
+          const slotMode = blackout ? 'blocked' : slots.get(hour);
           const isEmpty = !slotMode;
           const isAvailable = slotMode === 'available';
           const isBlocked = slotMode === 'blocked';

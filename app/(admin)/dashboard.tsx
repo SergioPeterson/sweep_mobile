@@ -149,6 +149,14 @@ export default function AdminDashboardScreen() {
         </View>
       </View>
 
+      <Text style={styles.sectionTitle}>Trust operations</Text>
+      <View style={styles.statGrid}>
+        <View style={styles.statCell}><StatCard label="Background queue" value={String(stats.pendingBackgroundChecks)} /></View>
+        <View style={styles.statCell}><StatCard label="Background approval" value={`${stats.backgroundApprovalRate}%`} /></View>
+        <View style={styles.statCell}><StatCard label="Insurance queue" value={String(stats.pendingInsuranceReviews)} /></View>
+        <View style={styles.statCell}><StatCard label="Cancellation reviews" value={String(stats.cleanersNeedingCancellationReview)} /></View>
+      </View>
+
       {/* Section header */}
       <Text style={styles.sectionTitle}>Recent Bookings</Text>
     </View>

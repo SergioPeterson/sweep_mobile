@@ -74,6 +74,7 @@ export default function SearchScreen() {
   const [maxRate, setMaxRate] = useState(150);
   const [minRating, setMinRating] = useState(0);
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
+  const [petFriendlyOnly, setPetFriendlyOnly] = useState(false);
 
   const params = useMemo(
     () =>
@@ -86,8 +87,9 @@ export default function SearchScreen() {
         maxRateDollars: maxRate,
         minRating,
         selectedServices,
+        petFriendlyOnly,
       }),
-    [lat, lng, date, duration, sortBy, maxRate, minRating, selectedServices],
+    [lat, lng, date, duration, sortBy, maxRate, minRating, selectedServices, petFriendlyOnly],
   );
 
   const debouncedParams = useDebouncedValue(params, DEBOUNCE_MS);
@@ -342,6 +344,16 @@ export default function SearchScreen() {
               })}
             </View>
           </View>
+
+          <TouchableOpacity
+            onPress={() => setPetFriendlyOnly((value) => !value)}
+            style={[styles.servicePill, petFriendlyOnly && styles.servicePillActive]}
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.servicePillText, petFriendlyOnly && styles.servicePillTextActive]}>
+              Pet-friendly cleaners only
+            </Text>
+          </TouchableOpacity>
         </View>
       )}
 
@@ -380,6 +392,7 @@ export default function SearchScreen() {
                 setMaxRate(150);
                 setMinRating(0);
                 setSelectedServices([]);
+                setPetFriendlyOnly(false);
                 setSortBy('distance');
               }}
             />

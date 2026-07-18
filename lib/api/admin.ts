@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import type { VerificationStatus } from './cleaners';
 
 export interface AdminDashboardStats {
   totalUsers: number;
@@ -13,6 +14,12 @@ export interface AdminDashboardStats {
   openDisputes: number;
   newUsersThisMonth: number;
   newCleanersThisMonth: number;
+  pendingBackgroundChecks: number;
+  backgroundApprovalRate: number;
+  averageBackgroundCheckHours: number;
+  pendingInsuranceReviews: number;
+  cleanerCancellationsLast30Days: number;
+  cleanersNeedingCancellationReview: number;
 }
 
 export interface AdminRecentBooking {
@@ -47,6 +54,15 @@ export interface AdminUser {
   joinedAt: string;
   bookings: number;
   status: 'active' | 'suspended' | 'deleted';
+  backgroundCheckStatus: VerificationStatus | null;
+  backgroundCheckVerified: boolean;
+  backgroundCheckSubmittedAt: string | null;
+  backgroundCheckProvider: string | null;
+  insuranceStatus: VerificationStatus | null;
+  insuranceVerified: boolean;
+  hasOwnInsurance: boolean;
+  insuranceProvider: string | null;
+  insuranceSubmittedAt: string | null;
 }
 
 export interface AdminDispute {
@@ -116,6 +132,20 @@ export async function getAdminUsers(params?: {
 
 export async function suspendUser(userId: string): Promise<void> {
   await apiClient.post(`/admin/users/${userId}/suspend`);
+}
+
+export async function updateCleanerBackgroundCheckStatus(
+  cleanerId: string,
+  status: VerificationStatus,
+): Promise<void> {
+  await apiClient.post(`/admin/cleaners/${cleanerId}/background-check`, { status });
+}
+
+export async function updateCleanerInsuranceStatus(
+  cleanerId: string,
+  status: VerificationStatus,
+): Promise<void> {
+  await apiClient.post(`/admin/cleaners/${cleanerId}/insurance`, { status });
 }
 
 export async function getAdminDisputes(params?: {

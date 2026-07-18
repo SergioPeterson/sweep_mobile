@@ -28,6 +28,12 @@ export interface CleanerProfileFormValues {
   locationLat: number;
   locationLng: number;
   services: CleanerServiceType[];
+  petFriendly?: boolean;
+  petPreferenceNotes?: string;
+  bringsOwnSupplies?: boolean;
+  suppliesSurchargeDollars?: number;
+  suppliesDescription?: string;
+  homeSizePrices?: Array<{ bedrooms: number; bathrooms: number; flatPriceDollars: number }>;
 }
 
 export interface AvailabilityFormValues {
@@ -68,6 +74,9 @@ export const dollarsToCents = (value: number): number => Math.round(value * 100)
 export const milesToMeters = (value: number): number => Math.round(value * 1609.34);
 export const isValidSfZip = (value: string): boolean => SF_ZIP_CODES.has(value.trim());
 
+export const isValidBackgroundCheckDateOfBirth = (value: string): boolean =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value.trim());
+
 export const createEmptyWeeklySchedule = (): Record<DayKey, TimeRange[]> => ({
   monday: [],
   tuesday: [],
@@ -102,6 +111,18 @@ export const toCleanerProfilePayload = (
     zip: values.locationZip.trim(),
   },
   services: values.services.map((service) => ({ type: service, priceAddon: 0 })),
+  petFriendly: values.petFriendly ?? false,
+  petPreferenceNotes: values.petPreferenceNotes?.trim() || undefined,
+  bringsOwnSupplies: values.bringsOwnSupplies ?? false,
+  suppliesSurcharge: values.bringsOwnSupplies
+    ? dollarsToCents(values.suppliesSurchargeDollars ?? 0)
+    : 0,
+  suppliesDescription: values.suppliesDescription?.trim() || undefined,
+  homeSizePrices: values.homeSizePrices?.map((price) => ({
+    bedrooms: price.bedrooms,
+    bathrooms: price.bathrooms,
+    flatPrice: dollarsToCents(price.flatPriceDollars),
+  })),
 });
 
 export const toCleanerAvailabilityPayload = (

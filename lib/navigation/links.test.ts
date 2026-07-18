@@ -38,4 +38,10 @@ describe('mobile notification link routing', () => {
     expect(getMobileRouteForNotificationLink('/admin/bookings/booking_123')).toBeNull();
     expect(getMobileRouteForNotificationLink(null)).toBeNull();
   });
+
+  it('maps admin notification links into mobile operations routes', () => {
+    expect(getMobileRouteForNotificationLink('/admin/notifications')).toBe('/(admin)/notifications');
+    expect(getMobileRouteForNotificationLink('/admin/users')).toBe('/(admin)/users');
+    expect(getMobileRouteForNotificationLink('/admin/bookings/booking-1/messages')).toBe('/(admin)/booking/booking-1/messages');
+  });
 });

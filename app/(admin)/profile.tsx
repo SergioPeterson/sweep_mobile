@@ -50,6 +50,11 @@ export default function AdminProfileScreen() {
       <Card style={styles.operationsCard}>
         <Text style={styles.operationsTitle}>Operations</Text>
         <Button
+          title="Notifications"
+          variant="secondary"
+          onPress={() => router.push('/(admin)/notifications' as never)}
+        />
+        <Button
           title="Payout reconciliation"
           variant="secondary"
           onPress={() => router.push('/(admin)/payouts' as never)}
