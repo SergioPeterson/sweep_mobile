@@ -201,3 +201,19 @@ export function validatePropertyForm(state: PropertyFormState): string | null {
 
   return null;
 }
+
+export function buildBookingPropertyDetails(state: PropertyFormState) {
+  return {
+    bedrooms: Number(state.bedrooms),
+    bathrooms: Number(state.bathrooms),
+    squareFeet: state.squareFeet.trim() ? Number(state.squareFeet) : undefined,
+    accessInstructions: state.accessInstructions.trim() || undefined,
+    parkingInfo: state.parkingInfo.trim() || undefined,
+    specialInstructions: state.specialInstructions.trim() || undefined,
+    cleaningChecklist: state.cleaningChecklist,
+    propertyLabel: state.label.trim() || undefined,
+    propertyType: state.propertyType || undefined,
+    photoUrls: parsePhotoUrls(state.photoUrlsText),
+    petInfo: buildPetInfo(state),
+  };
+}
