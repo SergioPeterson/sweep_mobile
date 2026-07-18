@@ -50,6 +50,9 @@ export interface Booking {
   } | null;
   canTipUntil?: string | null;
   customerConfirmed?: boolean;
+  seriesId?: string | null;
+  rescheduleCount?: number;
+  lastRescheduledAt?: string | null;
   reviewId?: string;
   createdAt: string;
 }
@@ -60,6 +63,34 @@ export type DisputeCategory =
   | 'no_show'
   | 'incomplete'
   | 'other';
+
+export interface BookingSeriesSummary {
+  id: string;
+  status: 'active' | 'paused' | 'cancelled';
+  discountBps: number;
+  upcoming: Array<{
+    id: string;
+    startTime: string;
+    endTime: string;
+    status: string;
+    seriesPosition: number | null;
+  }>;
+}
+
+export interface BookingRescheduleAvailability {
+  date: string;
+  slots: Array<{ startTime: string; endTime: string; available: boolean }>;
+  policy: {
+    rescheduleCount: number;
+    maxReschedules: number;
+    remainingReschedules: number;
+    isLateWindow: boolean;
+    firstLateRescheduleWaived: boolean;
+    minimumStartTime: string;
+    originalStartTime: string;
+    originalEndTime: string;
+  };
+}
 
 export interface HoldPricing {
   baseRateCents: number;
@@ -153,6 +184,48 @@ export async function createDispute(
     `/bookings/${bookingId}/dispute`,
     params,
   );
+  return response.data;
+}
+
+export async function getBookingRescheduleAvailability(
+  bookingId: string,
+  date: string,
+): Promise<BookingRescheduleAvailability> {
+  const response = await apiClient.get(`/bookings/${bookingId}/reschedule/availability`, {
+    params: { date },
+  });
+  return response.data;
+}
+
+export async function rescheduleBooking(
+  bookingId: string,
+  params: { startTime: string; endTime: string },
+): Promise<Booking> {
+  const response = await apiClient.post(`/bookings/${bookingId}/reschedule`, params);
+  return response.data.booking;
+}
+
+export async function getBookingSeries(bookingId: string): Promise<BookingSeriesSummary> {
+  const response = await apiClient.get(`/bookings/${bookingId}/series`);
+  return response.data.series;
+}
+
+export async function pauseBookingSeries(bookingId: string): Promise<void> {
+  await apiClient.post(`/bookings/${bookingId}/series/pause`, {});
+}
+
+export async function resumeBookingSeries(bookingId: string): Promise<void> {
+  await apiClient.post(`/bookings/${bookingId}/series/resume`, {});
+}
+
+export async function cancelBookingSeries(bookingId: string): Promise<void> {
+  await apiClient.post(`/bookings/${bookingId}/series/cancel`, {});
+}
+
+export async function skipNextBookingSeriesVisit(
+  bookingId: string,
+): Promise<{ skippedBookingId: string }> {
+  const response = await apiClient.post(`/bookings/${bookingId}/series/skip-next`, {});
   return response.data;
 }
 
