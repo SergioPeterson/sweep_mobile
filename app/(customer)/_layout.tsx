@@ -50,6 +50,7 @@ export default function CustomerLayout() {
       <Tabs.Screen name="booking/[id]" options={{ href: null }} />
       <Tabs.Screen name="booking/[id]/messages" options={{ href: null, title: 'Messages' }} />
       <Tabs.Screen name="notifications" options={{ href: null }} />
+      <Tabs.Screen name="bonuses" options={{ href: null, title: 'Cleaner Bonus Pool' }} />
     </Tabs>
   );
 }

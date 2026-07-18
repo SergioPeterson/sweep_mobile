@@ -14,6 +14,7 @@ import { router } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { colors } from '@/lib/constants/colors';
 import { Avatar, Button, Card, LoadingScreen, StickyBottomBar } from '@/components/ui';
+import { unregisterDevicePush } from '@/components/notifications/DevicePushBridge';
 import {
   getCleanerProfile,
   saveCleanerProfile,
@@ -144,7 +145,10 @@ export default function CleanerProfileScreen() {
       {
         text: 'Sign out',
         style: 'destructive',
-        onPress: () => signOut(),
+        onPress: async () => {
+          await unregisterDevicePush().catch(() => undefined);
+          await signOut();
+        },
       },
     ]);
   };

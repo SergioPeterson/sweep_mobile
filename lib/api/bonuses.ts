@@ -29,6 +29,24 @@ export interface CleanerBonusSummary {
   };
 }
 
+export interface BonusLeaderboardEntry {
+  rank: number;
+  cleanerId: string;
+  cleanerName: string;
+  rating: number;
+  repeatBookingRate: number;
+  completedHours: number;
+  cancellations: number;
+  score: number;
+  estimatedBonusCents?: number | null;
+}
+
+export interface BonusLeaderboardResponse {
+  period: BonusPeriod;
+  topPercent: number;
+  leaderboard: BonusLeaderboardEntry[];
+}
+
 export interface BonusAward {
   id: string;
   bonusPeriodId: string;
@@ -48,6 +66,11 @@ export interface AdminBonusPeriod extends BonusPeriod {
 export async function getCurrentBonusPeriod(): Promise<BonusPeriod> {
   const response = await apiClient.get('/bonuses/current');
   return response.data.period ?? response.data;
+}
+
+export async function getBonusLeaderboard(): Promise<BonusLeaderboardResponse> {
+  const response = await apiClient.get('/bonuses/leaderboard');
+  return response.data;
 }
 
 export async function getCleanerBonusSummary(): Promise<CleanerBonusSummary> {

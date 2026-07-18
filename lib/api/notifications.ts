@@ -63,3 +63,16 @@ export async function markAllNotificationsRead(): Promise<{
   const response = await apiClient.post('/notifications/read-all');
   return response.data;
 }
+
+export async function saveNativePushSubscription(endpoint: string): Promise<void> {
+  await apiClient.post('/notifications/push-subscriptions', {
+    endpoint,
+    platform: 'expo',
+  });
+}
+
+export async function deletePushSubscription(endpoint: string): Promise<void> {
+  await apiClient.delete('/notifications/push-subscriptions', {
+    data: { endpoint },
+  });
+}
