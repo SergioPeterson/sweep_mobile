@@ -77,6 +77,20 @@ export const isValidSfZip = (value: string): boolean => SF_ZIP_CODES.has(value.t
 export const isValidBackgroundCheckDateOfBirth = (value: string): boolean =>
   /^\d{4}-\d{2}-\d{2}$/.test(value.trim());
 
+export const isValidHomeSizePrice = (value: {
+  bedrooms: number;
+  bathrooms: number;
+  flatPriceDollars: number;
+}): boolean =>
+  Number.isInteger(value.bedrooms) &&
+  value.bedrooms >= 0 &&
+  value.bedrooms <= 6 &&
+  Number.isInteger(value.bathrooms) &&
+  value.bathrooms >= 1 &&
+  value.bathrooms <= 5 &&
+  Number.isFinite(value.flatPriceDollars) &&
+  value.flatPriceDollars > 0;
+
 export const createEmptyWeeklySchedule = (): Record<DayKey, TimeRange[]> => ({
   monday: [],
   tuesday: [],

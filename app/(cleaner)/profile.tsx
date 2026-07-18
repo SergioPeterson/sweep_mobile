@@ -27,6 +27,7 @@ import {
   CLEANER_SERVICE_OPTIONS,
   isValidSfZip,
   toCleanerProfilePayload,
+  isValidHomeSizePrice,
 } from '@/lib/cleaner/onboarding';
 
 const MIN_RATE = 25;
@@ -147,6 +148,18 @@ export default function CleanerProfileScreen() {
       return;
     }
 
+    const parsedHomeSizePrices = homeSizePrices
+      .filter((price) => price.bedrooms || price.bathrooms || price.flatPrice)
+      .map((price) => ({
+        bedrooms: Number(price.bedrooms),
+        bathrooms: Number(price.bathrooms),
+        flatPriceDollars: Number(price.flatPrice),
+      }));
+    if (parsedHomeSizePrices.some((price) => !isValidHomeSizePrice(price))) {
+      Alert.alert('Invalid flat price', 'Bedrooms must be 0-6, bathrooms 1-5, and price must be greater than $0.');
+      return;
+    }
+
     const payload = toCleanerProfilePayload({
       bio,
       baseRateDollars: rateDollars,
@@ -161,13 +174,7 @@ export default function CleanerProfileScreen() {
       bringsOwnSupplies,
       suppliesSurchargeDollars: Number(suppliesSurcharge) || 0,
       suppliesDescription,
-      homeSizePrices: homeSizePrices
-        .filter((price) => Number(price.bedrooms) >= 0 && Number(price.bathrooms) > 0 && Number(price.flatPrice) > 0)
-        .map((price) => ({
-          bedrooms: Number(price.bedrooms),
-          bathrooms: Number(price.bathrooms),
-          flatPriceDollars: Number(price.flatPrice),
-        })),
+      homeSizePrices: parsedHomeSizePrices,
     });
 
     saveMutation.mutate(payload);
@@ -314,7 +321,7 @@ export default function CleanerProfileScreen() {
           {homeSizePrices.map((price, index) => (
             <View key={`${index}-${price.bedrooms}-${price.bathrooms}`} style={styles.flatPriceRow}>
               <TextInput style={styles.flatPriceInput} value={price.bedrooms} onChangeText={(value) => { setHomeSizePrices((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, bedrooms: value.replace(/\D/g, '') } : row)); markDirty(); }} placeholder="Beds" keyboardType="number-pad" />
-              <TextInput style={styles.flatPriceInput} value={price.bathrooms} onChangeText={(value) => { setHomeSizePrices((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, bathrooms: value.replace(/[^0-9.]/g, '') } : row)); markDirty(); }} placeholder="Baths" keyboardType="decimal-pad" />
+              <TextInput style={styles.flatPriceInput} value={price.bathrooms} onChangeText={(value) => { setHomeSizePrices((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, bathrooms: value.replace(/\D/g, '') } : row)); markDirty(); }} placeholder="Baths" keyboardType="number-pad" />
               <TextInput style={styles.flatPriceInput} value={price.flatPrice} onChangeText={(value) => { setHomeSizePrices((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, flatPrice: value.replace(/[^0-9.]/g, '') } : row)); markDirty(); }} placeholder="$ Price" keyboardType="decimal-pad" />
               <TouchableOpacity onPress={() => { setHomeSizePrices((rows) => rows.filter((_, rowIndex) => rowIndex !== index)); markDirty(); }}><Text style={styles.removePrice}>Remove</Text></TouchableOpacity>
             </View>

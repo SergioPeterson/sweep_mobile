@@ -1,5 +1,5 @@
 import { Alert, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, LoadingScreen, StatusBadge } from '@/components/ui';
@@ -7,6 +7,7 @@ import { getCleanerProfile, submitCleanerBackgroundCheck, submitCleanerInsurance
 import { isValidBackgroundCheckDateOfBirth } from '@/lib/cleaner/onboarding';
 import { colors } from '@/lib/constants/colors';
 import { uploadImage } from '@/lib/api/uploads';
+import { getCleanerInsuranceForm } from '@/lib/cleaner/insurance';
 
 export default function CleanerVerificationScreen() {
   const queryClient = useQueryClient();
@@ -16,7 +17,18 @@ export default function CleanerVerificationScreen() {
   const [policyLast4, setPolicyLast4] = useState('');
   const [proofUrl, setProofUrl] = useState('');
   const [uploadingProof, setUploadingProof] = useState(false);
+  const insuranceHydrated = useRef(false);
   const profileQuery = useQuery({ queryKey: ['cleaner-profile'], queryFn: getCleanerProfile });
+
+  useEffect(() => {
+    if (insuranceHydrated.current || !profileQuery.data) return;
+    const form = getCleanerInsuranceForm(profileQuery.data.cleaner.insurance);
+    setHasOwnInsurance(form.hasOwnInsurance);
+    setProviderName(form.providerName);
+    setPolicyLast4(form.policyLast4);
+    setProofUrl(form.proofUrl);
+    insuranceHydrated.current = true;
+  }, [profileQuery.data]);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['cleaner-profile'] });
   const backgroundMutation = useMutation({
     mutationFn: () => submitCleanerBackgroundCheck({ consent: true, dateOfBirth }),

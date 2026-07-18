@@ -29,13 +29,22 @@ function getFileExtension(asset: MobileImageAsset): string {
   return match?.[1] ?? 'jpg';
 }
 
+export function getMobileImageContentType(asset: MobileImageAsset): string {
+  if (asset.mimeType) return asset.mimeType.toLowerCase();
+  const extension = getFileExtension(asset);
+  if (extension === 'heic' || extension === 'heif') return `image/${extension}`;
+  if (extension === 'png') return 'image/png';
+  if (extension === 'webp') return 'image/webp';
+  return 'image/jpeg';
+}
+
 export async function uploadMobileImage(
   asset: MobileImageAsset,
   resource: ImageUploadResource,
   dependencies: ImageUploadDependencies,
 ): Promise<string> {
 	let uploadAsset = asset;
-	const sourceType = asset.mimeType?.toLowerCase() ?? 'image/jpeg';
+	const sourceType = getMobileImageContentType(asset);
 	if (!SUPPORTED_IMAGE_TYPES.has(sourceType)) {
 		if (!dependencies.convertToJpeg) {
 			throw new Error('This photo format must be converted to JPEG before upload');

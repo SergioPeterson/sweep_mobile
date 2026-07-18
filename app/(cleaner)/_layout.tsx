@@ -43,7 +43,6 @@ export default function CleanerLayout() {
       {/* Hidden routes */}
       <Tabs.Screen name="setup" options={{ href: null, headerShown: false }} />
       <Tabs.Screen name="bonuses" options={{ href: null }} />
-      <Tabs.Screen name="calendar" options={{ href: null }} />
       <Tabs.Screen name="settings" options={{ href: null }} />
       <Tabs.Screen name="notifications" options={{ href: null }} />
       <Tabs.Screen name="verification" options={{ href: null, title: 'Trust verification' }} />

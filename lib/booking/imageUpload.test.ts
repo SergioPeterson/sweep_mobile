@@ -93,3 +93,37 @@ test('uploadMobileImage converts unsupported HEIC photos to JPEG before requesti
     resource: 'profile',
   });
 });
+
+test('uploadMobileImage infers HEIF from the filename when the picker omits MIME type', async () => {
+  const requestTicket = mock(async () => ({
+    uploadUrl: 'https://upload.test/photo.jpg',
+    publicUrl: 'https://cdn.test/photo.jpg',
+  }));
+  const convertToJpeg = mock(async () => ({
+    uri: 'file:///tmp/converted.jpg',
+    fileName: 'converted.jpg',
+    mimeType: 'image/jpeg',
+  }));
+  const fetchMock = mock(async (input: string | URL | Request) =>
+    String(input).startsWith('file:')
+      ? new Response(new Blob(['jpeg']))
+      : new Response(null, { status: 200 }),
+  );
+
+  await uploadMobileImage(
+    { uri: 'file:///tmp/IMG_1001.HEIF', fileName: null, mimeType: null },
+    'message',
+    {
+      requestTicket,
+      fetch: fetchMock as unknown as typeof fetch,
+      convertToJpeg,
+    },
+  );
+
+  expect(convertToJpeg).toHaveBeenCalledTimes(1);
+  expect(requestTicket).toHaveBeenCalledWith({
+    contentType: 'image/jpeg',
+    fileExtension: 'jpg',
+    resource: 'message',
+  });
+});

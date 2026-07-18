@@ -5,12 +5,13 @@ import {
   type ImageUploadResource,
   type ImageUploadTicket,
   type MobileImageAsset,
+  getMobileImageContentType,
 } from '../booking/imageUpload';
 
 const SUPPORTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 export async function normalizeUploadAsset(asset: MobileImageAsset): Promise<MobileImageAsset> {
-  const contentType = asset.mimeType?.toLowerCase() ?? 'image/jpeg';
+  const contentType = getMobileImageContentType(asset);
   if (SUPPORTED_IMAGE_TYPES.has(contentType)) return asset;
   const converted = await manipulateAsync(asset.uri, [], {
     compress: 0.85,
