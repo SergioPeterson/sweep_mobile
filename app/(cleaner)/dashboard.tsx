@@ -12,7 +12,7 @@ import { useRouter } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { colors } from '@/lib/constants/colors';
 import { StatCard, Card, StatusBadge, LoadingScreen, EmptyState } from '@/components/ui';
-import { formatUsdFromCents } from '@/lib/format';
+import { formatUsd } from '@/lib/format';
 import {
   getCleanerDashboard,
   getCleanerProfile,
@@ -171,7 +171,7 @@ export default function CleanerDashboardScreen() {
       >
         <StatCard
           label="Earnings this week"
-          value={formatUsdFromCents(stats?.weeklyEarnings ?? 0)}
+          value={formatUsd(stats?.weeklyEarnings ?? 0)}
         />
         <StatCard
           label="Rating"

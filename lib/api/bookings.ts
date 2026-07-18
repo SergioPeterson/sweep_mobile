@@ -18,6 +18,13 @@ export interface Booking {
   recurrence?: BookingRecurrence | null;
   hours?: number;
   total: number;
+  pricing?: {
+    subtotal: number;
+    platformFee: number;
+    creditApplied: number;
+    tip: number;
+    totalWithTip: number;
+  };
   address: {
     street: string;
     city: string;
