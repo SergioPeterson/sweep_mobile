@@ -105,6 +105,10 @@ export default function CleanerDashboardScreen() {
         onPress: () => completeMutation.mutate(booking.id),
       });
     }
+    actions.push({
+      text: 'Message customer',
+      onPress: () => router.push(`/(cleaner)/booking/${booking.id}/messages` as never),
+    });
     actions.push({ text: 'Cancel', style: 'cancel' });
 
     Alert.alert(

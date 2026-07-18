@@ -37,7 +37,14 @@
       [
         "@stripe/stripe-react-native",
         {
-          "merchantIdentifier": []
+          "merchantIdentifier": "merchant.com.sweep.app"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Sweep to attach selected photos to booking messages.",
+          "microphonePermission": false
         }
       ]
     ],
