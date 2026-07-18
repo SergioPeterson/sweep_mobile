@@ -5,12 +5,15 @@ import {
   StyleSheet,
   FlatList,
   RefreshControl,
+  TouchableOpacity,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { colors } from '@/lib/constants/colors';
-import { formatUsdFromCents } from '@/lib/format';
+import { formatUsd } from '@/lib/format';
 import { getAdminDashboard, type AdminRecentBooking } from '@/lib/api/admin';
-import { StatCard, Card, StatusBadge, LoadingScreen, EmptyState } from '@/components/ui';
+import { StatCard, Card, StatusBadge, LoadingScreen, EmptyState, Button } from '@/components/ui';
+import { router } from 'expo-router';
 
 function truncateId(id: string): string {
   return id.length > 8 ? `${id.slice(0, 8)}...` : id;
@@ -21,8 +24,9 @@ function formatDate(iso: string): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-function BookingCard({ booking }: { booking: AdminRecentBooking }) {
+function BookingCard({ booking, onPress }: { booking: AdminRecentBooking; onPress: () => void }) {
   return (
+    <TouchableOpacity activeOpacity={0.7} onPress={onPress}>
     <Card style={styles.bookingCard}>
       <View style={styles.bookingHeader}>
         <Text style={styles.bookingId}>{truncateId(booking.id)}</Text>
@@ -45,14 +49,23 @@ function BookingCard({ booking }: { booking: AdminRecentBooking }) {
       <View style={styles.bookingFooter}>
         <Text style={styles.bookingDate}>{formatDate(booking.date)}</Text>
         <Text style={styles.bookingTotal}>
-          {formatUsdFromCents(booking.total)}
+          {formatUsd(booking.total)}
         </Text>
       </View>
+      <Text style={styles.historyLink}>View audit history</Text>
+      <Button
+        title="Inspect messages"
+        size="sm"
+        variant="secondary"
+        onPress={() => router.push(`/(admin)/booking/${booking.id}/messages` as never)}
+      />
     </Card>
+    </TouchableOpacity>
   );
 }
 
 export default function AdminDashboardScreen() {
+  const router = useRouter();
   const [refreshing, setRefreshing] = useState(false);
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -94,12 +107,12 @@ export default function AdminDashboardScreen() {
           <StatCard label="Total Cleaners" value={String(stats.totalCleaners)} />
         </View>
         <View style={styles.statCell}>
-          <StatCard label="GMV" value={formatUsdFromCents(stats.gmv)} />
+          <StatCard label="GMV" value={formatUsd(stats.gmv)} />
         </View>
         <View style={styles.statCell}>
           <StatCard
             label="Platform Revenue"
-            value={formatUsdFromCents(stats.platformRevenue)}
+            value={formatUsd(stats.platformRevenue)}
           />
         </View>
       </View>
@@ -118,7 +131,7 @@ export default function AdminDashboardScreen() {
         <View style={styles.secondaryDivider} />
         <View style={styles.secondaryStat}>
           <Text style={styles.secondaryValue}>
-            {formatUsdFromCents(stats.averageBookingValue)}
+            {formatUsd(stats.averageBookingValue)}
           </Text>
           <Text style={styles.secondaryLabel}>Avg Value</Text>
         </View>
@@ -136,6 +149,14 @@ export default function AdminDashboardScreen() {
         </View>
       </View>
 
+      <Text style={styles.sectionTitle}>Trust operations</Text>
+      <View style={styles.statGrid}>
+        <View style={styles.statCell}><StatCard label="Background queue" value={String(stats.pendingBackgroundChecks)} /></View>
+        <View style={styles.statCell}><StatCard label="Background approval" value={`${stats.backgroundApprovalRate}%`} /></View>
+        <View style={styles.statCell}><StatCard label="Insurance queue" value={String(stats.pendingInsuranceReviews)} /></View>
+        <View style={styles.statCell}><StatCard label="Cancellation reviews" value={String(stats.cleanersNeedingCancellationReview)} /></View>
+      </View>
+
       {/* Section header */}
       <Text style={styles.sectionTitle}>Recent Bookings</Text>
     </View>
@@ -148,7 +169,7 @@ export default function AdminDashboardScreen() {
       data={recentBookings}
       keyExtractor={(item) => item.id}
       ListHeaderComponent={header}
-      renderItem={({ item }) => <BookingCard booking={item} />}
+      renderItem={({ item }) => <BookingCard booking={item} onPress={() => router.push(`/(admin)/booking/${item.id}` as never)} />}
       ListEmptyComponent={
         <EmptyState
           title="No bookings yet"
@@ -283,5 +304,11 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: colors.forest700,
+  },
+  historyLink: {
+    color: colors.forest700,
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 8,
   },
 });

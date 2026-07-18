@@ -40,6 +40,15 @@ export default function AdminLayout() {
         name="profile"
         options={{ title: 'Profile', tabBarLabel: 'Profile' }}
       />
+      <Tabs.Screen name="payouts" options={{ href: null, title: 'Payouts' }} />
+      <Tabs.Screen name="bonuses" options={{ href: null, title: 'Bonus Pool' }} />
+      <Tabs.Screen
+        name="review-reports"
+        options={{ href: null, title: 'Review Reports' }}
+      />
+      <Tabs.Screen name="booking/[id]" options={{ href: null, title: 'Booking history' }} />
+      <Tabs.Screen name="booking/[id]/messages" options={{ href: null, title: 'Messages' }} />
+      <Tabs.Screen name="notifications" options={{ href: null, title: 'Notifications' }} />
     </Tabs>
   );
 }

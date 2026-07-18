@@ -22,7 +22,7 @@ import {
 } from '@/components/ui';
 import { getBookings, cancelBooking, type Booking } from '@/lib/api/bookings';
 import { submitReview, type SubmitReviewParams } from '@/lib/api/reviews';
-import { formatUsdFromCents } from '@/lib/format';
+import { formatUsd } from '@/lib/format';
 
 type Tab = 'upcoming' | 'past';
 
@@ -178,7 +178,7 @@ export default function BookingsScreen() {
 
             <View style={styles.bookingFooter}>
               <Text style={styles.priceText}>
-                {formatUsdFromCents(item.total)}
+                {formatUsd(item.total)}
               </Text>
 
               {isUpcoming && (

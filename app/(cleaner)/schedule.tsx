@@ -13,15 +13,24 @@ import { colors } from '@/lib/constants/colors';
 import { SegmentedControl, LoadingScreen } from '@/components/ui';
 import {
   getCleanerProfile,
+  getCleanerBlackouts,
+  addCleanerBlackout,
+  deleteCleanerBlackout,
   saveCleanerAvailability,
 } from '@/lib/api/cleaners';
+import { buildHourlyBlackout, findHourlyBlackout } from '@/lib/cleaner/blackouts';
 import {
   type DayKey,
   DAY_LABELS,
-  type TimeRange,
 } from '@/lib/cleaner/onboarding';
+import {
+  serializeAvailabilitySlots,
+  toggleAvailabilitySlot,
+  type AvailabilitySlotMap,
+  type AvailabilitySlotMode,
+} from '@/lib/cleaner/schedule';
 
-type SlotMode = 'available' | 'blocked';
+type SlotMode = AvailabilitySlotMode;
 
 const HOURS = Array.from({ length: 13 }, (_, i) => 8 + i); // 8am-8pm
 
@@ -51,12 +60,33 @@ export default function ScheduleScreen() {
   const [mode, setMode] = useState<SlotMode>('available');
   const [slots, setSlots] = useState<Map<number, SlotMode>>(new Map());
   const [allDaySlots, setAllDaySlots] = useState<Record<string, Map<number, SlotMode>>>({});
+  const allDaySlotsRef = useRef<AvailabilitySlotMap>({});
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [saving, setSaving] = useState(false);
 
   const profileQuery = useQuery({
     queryKey: ['cleaner-profile'],
     queryFn: getCleanerProfile,
+  });
+
+  const blackoutsQuery = useQuery({
+    queryKey: ['cleaner-blackouts'],
+    queryFn: getCleanerBlackouts,
+  });
+
+  const addBlackoutMutation = useMutation({
+    mutationFn: (hour: number) => addCleanerBlackout({
+      ...buildHourlyBlackout(selectedDate, hour),
+      reason: 'Blocked in mobile schedule',
+    }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cleaner-blackouts'] }),
+    onError: (err: Error) => Alert.alert('Could not block time', err.message),
+  });
+
+  const deleteBlackoutMutation = useMutation({
+    mutationFn: deleteCleanerBlackout,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cleaner-blackouts'] }),
+    onError: (err: Error) => Alert.alert('Could not remove block', err.message),
   });
 
   const saveMutation = useMutation({
@@ -94,6 +124,7 @@ export default function ScheduleScreen() {
     }
 
     setAllDaySlots(daySlots);
+    allDaySlotsRef.current = daySlots;
   }, [profileQuery.data]);
 
   // Sync current day's slots
@@ -113,36 +144,37 @@ export default function ScheduleScreen() {
   };
 
   const toggleSlot = (hour: number) => {
+    if (mode === 'blocked') {
+      const existing = findHourlyBlackout(blackoutsQuery.data ?? [], selectedDate, hour);
+      if (existing) deleteBlackoutMutation.mutate(existing.id);
+      else addBlackoutMutation.mutate(hour);
+      return;
+    }
+
     const dayKey = DAY_INDEX_TO_KEY[selectedDate.getDay()];
 
-    setSlots((prev) => {
-      const next = new Map(prev);
-      if (next.get(hour) === mode) {
-        next.delete(hour);
-      } else {
-        next.set(hour, mode);
-      }
-      return next;
-    });
-
-    setAllDaySlots((prev) => {
-      const dayMap = new Map(prev[dayKey] ?? new Map());
-      if (dayMap.get(hour) === mode) {
-        dayMap.delete(hour);
-      } else {
-        dayMap.set(hour, mode);
-      }
-      return { ...prev, [dayKey]: dayMap };
-    });
+    const updated = toggleAvailabilitySlot(allDaySlotsRef.current, dayKey, hour, mode);
+    allDaySlotsRef.current = updated;
+    setAllDaySlots(updated);
+    setSlots(updated[dayKey] ?? new Map());
 
     // Debounced auto-save
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      autoSave(dayKey);
+      autoSave(updated);
     }, 1000);
   };
 
   const deleteSlot = (hour: number) => {
+    const blackout = findHourlyBlackout(blackoutsQuery.data ?? [], selectedDate, hour);
+    if (blackout) {
+      Alert.alert('Remove block', `Make ${HOUR_LABELS[hour]} available again?`, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: () => deleteBlackoutMutation.mutate(blackout.id) },
+      ]);
+      return;
+    }
+
     const dayKey = DAY_INDEX_TO_KEY[selectedDate.getDay()];
 
     Alert.alert('Remove slot', `Remove the ${HOUR_LABELS[hour]} slot?`, [
@@ -161,11 +193,12 @@ export default function ScheduleScreen() {
             const dayMap = new Map(prev[dayKey] ?? new Map());
             dayMap.delete(hour);
             const updated = { ...prev, [dayKey]: dayMap };
+            allDaySlotsRef.current = updated;
 
             // Trigger save
             if (debounceRef.current) clearTimeout(debounceRef.current);
             debounceRef.current = setTimeout(() => {
-              autoSave(dayKey, updated);
+              autoSave(updated);
             }, 500);
 
             return updated;
@@ -175,54 +208,12 @@ export default function ScheduleScreen() {
     ]);
   };
 
-  const autoSave = async (dayKey?: string, overrideSlots?: Record<string, Map<number, SlotMode>>) => {
-    const slotsToUse = overrideSlots ?? allDaySlots;
-    const weeklySchedule: Record<string, TimeRange[]> = {};
-
-    for (const dayLabel of DAY_LABELS) {
-      const dayMap = dayKey === dayLabel.key && !overrideSlots
-        ? slots // Use latest local state for the current day
-        : slotsToUse[dayLabel.key] ?? new Map();
-      const availableHours = Array.from(dayMap.entries())
-        .filter(([, m]) => m === 'available')
-        .map(([h]) => h)
-        .sort((a, b) => a - b);
-
-      // Group consecutive hours into ranges
-      const ranges: TimeRange[] = [];
-      let rangeStart: number | null = null;
-      let prevHour: number | null = null;
-
-      for (const h of availableHours) {
-        if (rangeStart === null) {
-          rangeStart = h;
-          prevHour = h;
-        } else if (h === (prevHour ?? 0) + 1) {
-          prevHour = h;
-        } else {
-          ranges.push({
-            start: `${String(rangeStart).padStart(2, '0')}:00`,
-            end: `${String((prevHour ?? 0) + 1).padStart(2, '0')}:00`,
-          });
-          rangeStart = h;
-          prevHour = h;
-        }
-      }
-      if (rangeStart !== null && prevHour !== null) {
-        ranges.push({
-          start: `${String(rangeStart).padStart(2, '0')}:00`,
-          end: `${String(prevHour + 1).padStart(2, '0')}:00`,
-        });
-      }
-
-      weeklySchedule[dayLabel.key] = ranges;
-    }
-
+  const autoSave = async (updatedSlots: AvailabilitySlotMap = allDaySlotsRef.current) => {
     setSaving(true);
     try {
       await saveMutation.mutateAsync({
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        weeklySchedule,
+        weeklySchedule: serializeAvailabilitySlots(updatedSlots),
       });
     } finally {
       setSaving(false);
@@ -280,7 +271,8 @@ export default function ScheduleScreen() {
       {/* Time slots */}
       <ScrollView style={styles.slotsScroll} showsVerticalScrollIndicator={false}>
         {HOURS.map((hour) => {
-          const slotMode = slots.get(hour);
+          const blackout = findHourlyBlackout(blackoutsQuery.data ?? [], selectedDate, hour);
+          const slotMode = blackout ? 'blocked' : slots.get(hour);
           const isEmpty = !slotMode;
           const isAvailable = slotMode === 'available';
           const isBlocked = slotMode === 'blocked';

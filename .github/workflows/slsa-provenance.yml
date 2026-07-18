@@ -1,0 +1,71 @@
+name: SLSA Provenance
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ci_dummy
+      EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_ci_dummy
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: 21.0.0
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Verify quality gate
+        run: bun run test:ci
+
+      - name: Require release credentials
+        run: test -n "$EXPO_TOKEN"
+
+      - name: Build signed iOS and Android release artifacts
+        run: eas build --platform all --profile production --non-interactive --wait --json > eas-builds.json
+
+      - name: Download exact release binaries
+        run: |
+          IOS_URL=$(jq -r '.[] | select(.platform == "IOS") | .artifacts.applicationArchiveUrl' eas-builds.json)
+          ANDROID_URL=$(jq -r '.[] | select(.platform == "ANDROID") | .artifacts.applicationArchiveUrl' eas-builds.json)
+          test -n "$IOS_URL" && test "$IOS_URL" != "null"
+          test -n "$ANDROID_URL" && test "$ANDROID_URL" != "null"
+          curl --fail --location "$IOS_URL" --output sweep-release.ipa
+          curl --fail --location "$ANDROID_URL" --output sweep-release.aab
+
+      - name: Upload signed release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-release-binaries
+          path: |
+            sweep-release.ipa
+            sweep-release.aab
+
+      - name: Generate release provenance attestations
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            sweep-release.ipa
+            sweep-release.aab

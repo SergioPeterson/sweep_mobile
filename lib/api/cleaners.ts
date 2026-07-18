@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import type { CleaningChecklist, PropertyPetInfo, PropertyType } from '@/lib/booking/property';
 
 export type CleanerServiceType =
   | 'standard'
@@ -26,6 +27,14 @@ export interface Cleaner {
   serviceRadius?: number;
   distance?: number;
   location?: { lat: number; lng: number };
+  petFriendly?: boolean;
+  petPreferenceNotes?: string | null;
+  bringsOwnSupplies?: boolean;
+  suppliesSurcharge?: number;
+  suppliesDescription?: string | null;
+  backgroundCheckVerified?: boolean;
+  backgroundCheckProvider?: string | null;
+  independentlyInsured?: boolean;
 }
 
 export interface SearchCleanersParams {
@@ -37,6 +46,7 @@ export interface SearchCleanersParams {
   maxRate?: number;
   services?: string[];
   sortBy?: 'distance' | 'rating' | 'price';
+  petFriendlyOnly?: boolean;
   limit?: number;
   cursor?: string;
   date?: string;
@@ -55,6 +65,12 @@ export interface CleanerProfilePayload {
     zip: string;
   };
   services: Array<{ type: CleanerServiceType; priceAddon: number }>;
+  petFriendly?: boolean;
+  petPreferenceNotes?: string;
+  bringsOwnSupplies?: boolean;
+  suppliesSurcharge?: number;
+  suppliesDescription?: string;
+  homeSizePrices?: Array<{ bedrooms: number; bathrooms: number; flatPrice: number }>;
 }
 
 export interface CleanerAvailabilityPayload {
@@ -66,6 +82,20 @@ export interface CleanerAvailabilityPayload {
     >
   >;
 }
+
+export interface CleanerBlackout {
+  id: string;
+  startTime: string;
+  endTime: string;
+  reason: string | null;
+}
+
+export type VerificationStatus =
+  | 'not_started'
+  | 'pending'
+  | 'approved'
+  | 'action_required'
+  | 'rejected';
 
 export interface DashboardBooking {
   id: string;
@@ -83,6 +113,20 @@ export interface DashboardBooking {
     unit?: string;
   };
   accessInstructions?: string;
+  parkingInfo?: string;
+  specialInstructions?: string;
+  propertyProfile?: {
+    label?: string;
+    type?: PropertyType;
+    bedrooms?: number;
+    bathrooms?: number;
+    squareFeet?: number;
+    parkingInfo?: string;
+    photoUrls?: string[];
+  };
+  cleaningChecklist?: CleaningChecklist;
+  petInfo?: PropertyPetInfo;
+  petSummary?: string;
   services: string[];
 }
 
@@ -137,13 +181,37 @@ export interface CleanerProfileResponse {
     radiusMeters: number;
     locationAddress: string;
     locationZip: string;
+    location?: { lat: number; lng: number } | null;
     photoUrl: string | null;
     rating: number;
     reviewCount: number;
     status: string;
     stripeOnboardingComplete: boolean;
+    backgroundCheck?: {
+      status: VerificationStatus;
+      verified: boolean;
+      provider: string | null;
+      submittedAt: string | null;
+    };
+    insurance?: {
+      status: VerificationStatus;
+      verified: boolean;
+      hasOwnInsurance: boolean;
+      provider: string | null;
+      policyNumberLast4: string | null;
+      proofUrl: string | null;
+      submittedAt: string | null;
+    };
     services: Array<{ type: string; addon: number }>;
     weeklySchedule: Record<string, Array<{ start: string; end: string }>>;
+    petFriendly?: boolean;
+    petPreferenceNotes?: string | null;
+    supplies?: {
+      bringsOwnSupplies: boolean;
+      surcharge: number;
+      description: string | null;
+    };
+    homeSizePrices?: Array<{ bedrooms: number; bathrooms: number; flatPrice: number }>;
   };
 }
 
@@ -231,8 +299,42 @@ export async function saveCleanerAvailability(
   return response.data;
 }
 
+export async function getCleanerBlackouts(): Promise<CleanerBlackout[]> {
+  const response = await apiClient.get('/cleaner/availability/blackouts');
+  return response.data.blackouts ?? [];
+}
+
+export async function addCleanerBlackout(payload: {
+  startTime: string;
+  endTime: string;
+  reason?: string;
+}): Promise<CleanerBlackout> {
+  const response = await apiClient.post('/cleaner/availability/blackouts', payload);
+  return response.data.blackout;
+}
+
+export async function deleteCleanerBlackout(id: string): Promise<void> {
+  await apiClient.delete(`/cleaner/availability/blackouts/${id}`);
+}
+
+export async function submitCleanerBackgroundCheck(payload: {
+  consent: true;
+  dateOfBirth: string;
+}): Promise<void> {
+  await apiClient.post('/cleaner/background-check', payload);
+}
+
+export async function submitCleanerInsurance(payload: {
+  hasOwnInsurance: boolean;
+  providerName?: string;
+  policyNumberLast4?: string;
+  proofUrl?: string;
+}): Promise<void> {
+  await apiClient.post('/cleaner/insurance', payload);
+}
+
 export async function startStripeConnect(): Promise<{ url: string; expiresAt: string }> {
-  const response = await apiClient.post('/cleaner/stripe-connect', {});
+  const response = await apiClient.post('/cleaner/stripe-connect', { returnTo: 'mobile' });
   return response.data;
 }
 

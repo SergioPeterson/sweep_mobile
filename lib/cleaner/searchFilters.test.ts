@@ -9,6 +9,7 @@ const baseFilters = {
   sortBy: 'distance' as const,
   minRating: 0,
   selectedServices: [] as string[],
+  petFriendlyOnly: false,
 };
 
 describe('mobile customer cleaner search filters', () => {
@@ -28,5 +29,15 @@ describe('mobile customer cleaner search filters', () => {
         maxRateDollars: 150,
       }).maxRate,
     ).toBeUndefined();
+  });
+
+  it('passes the pet-friendly filter only when selected', () => {
+    expect(
+      buildCustomerCleanerSearchParams({
+        ...baseFilters,
+        maxRateDollars: 150,
+        petFriendlyOnly: true,
+      }).petFriendlyOnly,
+    ).toBe(true);
   });
 });

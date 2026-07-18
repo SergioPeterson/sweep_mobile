@@ -14,6 +14,8 @@ import { colors } from '@/lib/constants/colors';
 import {
   getAdminUsers,
   suspendUser,
+  updateCleanerBackgroundCheckStatus,
+  updateCleanerInsuranceStatus,
   type AdminUser,
 } from '@/lib/api/admin';
 import {
@@ -48,21 +50,16 @@ function formatJoinDate(iso: string): string {
 
 function UserCard({
   user,
-  onSuspend,
+  onManage,
 }: {
   user: AdminUser;
-  onSuspend: (user: AdminUser) => void;
+  onManage: (user: AdminUser) => void;
 }) {
-  const canSuspend =
-    user.role !== 'admin' && user.status === 'active';
-
   return (
     <TouchableOpacity
       style={styles.userCard}
-      activeOpacity={canSuspend ? 0.7 : 1}
-      onPress={() => {
-        if (canSuspend) onSuspend(user);
-      }}
+      activeOpacity={0.7}
+      onPress={() => onManage(user)}
     >
       <Avatar name={user.name} size={44} />
       <View style={styles.userInfo}>
@@ -92,6 +89,12 @@ function UserCard({
               <StatusBadge status={user.status} />
             </>
           )}
+          {user.role === 'cleaner' ? (
+            <Text style={styles.userMetaText}>
+              {' · '}Background: {user.backgroundCheckStatus ?? 'not started'}
+              {' · '}Insurance: {user.hasOwnInsurance ? user.insuranceStatus ?? 'not started' : 'Sweep coverage'}
+            </Text>
+          ) : null}
         </View>
       </View>
     </TouchableOpacity>
@@ -136,14 +139,46 @@ export default function AdminUsersScreen() {
     },
   });
 
+  const verificationMutation = useMutation({
+    mutationFn: (params: { userId: string; type: 'background' | 'insurance'; status: 'approved' | 'action_required' }) =>
+      params.type === 'background'
+        ? updateCleanerBackgroundCheckStatus(params.userId, params.status)
+        : updateCleanerInsuranceStatus(params.userId, params.status),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'users'] }),
+    onError: () => Alert.alert('Error', 'Could not update verification status.'),
+  });
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await refetch();
     setRefreshing(false);
   }, [refetch]);
 
-  const handleSuspend = useCallback(
+  const handleManage = useCallback(
     (user: AdminUser) => {
+      if (user.role === 'cleaner') {
+        const buttons: Array<{ text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }> = [];
+        if (user.backgroundCheckStatus === 'pending') {
+          buttons.push(
+            { text: 'Approve background', onPress: () => verificationMutation.mutate({ userId: user.id, type: 'background', status: 'approved' }) },
+            { text: 'Background needs action', onPress: () => verificationMutation.mutate({ userId: user.id, type: 'background', status: 'action_required' }) },
+          );
+        }
+        if (user.hasOwnInsurance && user.insuranceStatus === 'pending') {
+          buttons.push(
+            { text: 'Approve insurance', onPress: () => verificationMutation.mutate({ userId: user.id, type: 'insurance', status: 'approved' }) },
+            { text: 'Insurance needs action', onPress: () => verificationMutation.mutate({ userId: user.id, type: 'insurance', status: 'action_required' }) },
+          );
+        }
+        if (user.status === 'active') {
+          buttons.push({ text: 'Suspend user', style: 'destructive', onPress: () => suspendMutation.mutate(user.id) });
+        }
+        buttons.push({ text: 'Cancel', style: 'cancel' });
+        Alert.alert('Manage cleaner', `${user.name}\nBackground: ${user.backgroundCheckStatus ?? 'not started'}\nInsurance: ${user.hasOwnInsurance ? user.insuranceStatus ?? 'not started' : 'Sweep coverage'}`, buttons);
+        return;
+      }
+
+      if (user.role === 'admin' || user.status !== 'active') return;
       Alert.alert(
         'Suspend User?',
         `Are you sure you want to suspend ${user.name}? They will lose access to the platform.`,
@@ -157,7 +192,7 @@ export default function AdminUsersScreen() {
         ],
       );
     },
-    [suspendMutation],
+    [suspendMutation, verificationMutation],
   );
 
   const users = data ?? [];
@@ -213,7 +248,7 @@ export default function AdminUsersScreen() {
       keyExtractor={(item) => item.id}
       ListHeaderComponent={header}
       renderItem={({ item }) => (
-        <UserCard user={item} onSuspend={handleSuspend} />
+        <UserCard user={item} onManage={handleManage} />
       )}
       ListEmptyComponent={
         <EmptyState

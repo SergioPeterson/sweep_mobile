@@ -2,6 +2,8 @@ import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import { useUser, useAuth } from '@clerk/clerk-expo';
 import { colors } from '@/lib/constants/colors';
 import { Avatar, Button, StatusBadge, Card } from '@/components/ui';
+import { router } from 'expo-router';
+import { unregisterDevicePush } from '@/components/notifications/DevicePushBridge';
 
 export default function AdminProfileScreen() {
   const { user, isLoaded: isUserLoaded } = useUser();
@@ -13,7 +15,10 @@ export default function AdminProfileScreen() {
       {
         text: 'Sign Out',
         style: 'destructive',
-        onPress: () => signOut(),
+        onPress: async () => {
+          await unregisterDevicePush().catch(() => undefined);
+          await signOut();
+        },
       },
     ]);
   };
@@ -40,6 +45,30 @@ export default function AdminProfileScreen() {
             <StatusBadge status="investigating" label="Admin" />
           </View>
         </View>
+      </Card>
+
+      <Card style={styles.operationsCard}>
+        <Text style={styles.operationsTitle}>Operations</Text>
+        <Button
+          title="Notifications"
+          variant="secondary"
+          onPress={() => router.push('/(admin)/notifications' as never)}
+        />
+        <Button
+          title="Payout reconciliation"
+          variant="secondary"
+          onPress={() => router.push('/(admin)/payouts' as never)}
+        />
+        <Button
+          title="Bonus pool"
+          variant="secondary"
+          onPress={() => router.push('/(admin)/bonuses' as never)}
+        />
+        <Button
+          title="Review reports"
+          variant="secondary"
+          onPress={() => router.push('/(admin)/review-reports' as never)}
+        />
       </Card>
 
       <Card style={styles.infoCard}>
@@ -118,6 +147,15 @@ const styles = StyleSheet.create({
   // Info card
   infoCard: {
     marginBottom: 24,
+  },
+  operationsCard: {
+    marginBottom: 24,
+    gap: 10,
+  },
+  operationsTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.foreground,
   },
   infoRow: {
     flexDirection: 'row',

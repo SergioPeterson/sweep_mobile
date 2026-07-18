@@ -21,6 +21,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { colors } from '@/lib/constants/colors';
 import { Button, Card, LoadingScreen, StickyBottomBar } from '@/components/ui';
+import { BookingPropertyDetailsEditor } from '@/components/booking/BookingPropertyDetailsEditor';
 import {
   DateStrip,
   DurationPills,
@@ -37,6 +38,7 @@ import {
 import {
   createAddress,
   getAddresses,
+  updateAddress,
   type UserAddress,
 } from '@/lib/api/addresses';
 import {
@@ -53,7 +55,16 @@ import {
   shouldLoadSavedAddresses,
 } from '@/lib/booking/address';
 import { buildUpcomingDateKeys } from '@/lib/booking/date';
+import {
+  buildPetInfo,
+  buildBookingPropertyDetails,
+  createEmptyPropertyForm,
+  parsePhotoUrls,
+  validatePropertyForm,
+  type PropertyFormState,
+} from '@/lib/booking/property';
 import { formatUsd, formatUsdFromCents } from '@/lib/format';
+import { resolveCheckoutPricing } from '@/lib/booking/holdPricing';
 import {
   formatSavedPaymentMethodLabel,
   getFallbackPaymentMethodId,
@@ -103,6 +114,38 @@ function formatTimeLabel(time: string): string {
     minute: '2-digit',
     hour12: true,
   });
+}
+
+function addressToPropertyForm(address: UserAddress): PropertyFormState {
+  return {
+    ...createEmptyPropertyForm(),
+    id: address.id,
+    label: address.label ?? '',
+    propertyType: address.propertyType ?? '',
+    street: address.street,
+    unit: address.unit ?? '',
+    city: address.city,
+    state: address.state,
+    zip: address.zip,
+    bedrooms: String(address.bedrooms ?? 1),
+    bathrooms: String(address.bathrooms ?? 1),
+    squareFeet: address.squareFeet == null ? '' : String(address.squareFeet),
+    accessInstructions: address.accessInstructions ?? '',
+    parkingInfo: address.parkingInfo ?? '',
+    specialInstructions: address.specialInstructions ?? '',
+    photoUrlsText: (address.photoUrls ?? []).join('\n'),
+    hasPets: Boolean(address.petInfo?.pets.length),
+    pets: address.petInfo?.pets.map((pet) => ({
+      type: pet.type,
+      count: String(pet.count),
+      names: (pet.names ?? []).join(', '),
+    })) ?? [{ type: 'dog', count: '1', names: '' }],
+    behaviorNotes: address.petInfo?.behaviorNotes ?? '',
+    stayLocation: address.petInfo?.stayLocation ?? '',
+    allergyNotes: address.petInfo?.allergyNotes ?? '',
+    cleaningChecklist: address.cleaningChecklist ?? createEmptyPropertyForm().cleaningChecklist,
+    isDefault: address.isDefault,
+  };
 }
 
 function getErrorStatus(error: unknown): number | undefined {
@@ -248,8 +291,10 @@ export default function CleanerBookScreen() {
   const [street, setStreet] = useState('');
   const [unit, setUnit] = useState('');
   const [zip, setZip] = useState('');
-  const [instructions, setInstructions] = useState('');
   const [saveAddressPreference, setSaveAddressPreference] = useState(true);
+  const [propertyDetails, setPropertyDetails] = useState(createEmptyPropertyForm());
+  const [bringSupplies, setBringSupplies] = useState(false);
+  const [didHydrateProperty, setDidHydrateProperty] = useState(false);
 
   const [holdId, setHoldId] = useState<string | null>(null);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
@@ -261,6 +306,7 @@ export default function CleanerBookScreen() {
   );
   const [holdError, setHoldError] = useState<string | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [preparedHold, setPreparedHold] = useState<Awaited<ReturnType<typeof createHold>> | null>(null);
 
   const cleanerQuery = useQuery({
     queryKey: ['cleaner', id],
@@ -298,11 +344,15 @@ export default function CleanerBookScreen() {
 
       const endDate = new Date(startDate);
       endDate.setHours(endDate.getHours() + duration);
+      const property = buildBookingPropertyDetails(propertyDetails);
 
       const hold = await createHold({
         cleanerId: id,
         startTime: startDate.toISOString(),
         endTime: endDate.toISOString(),
+        bedrooms: property.bedrooms,
+        bathrooms: property.bathrooms,
+        suppliesProvidedByCleaner: bringSupplies,
         recurrence,
       });
 
@@ -312,6 +362,7 @@ export default function CleanerBookScreen() {
     },
     onSuccess: ({ hold, paymentIntent }) => {
       setHoldId(hold.id);
+      setPreparedHold(hold);
       setClientSecret(paymentIntent.clientSecret);
       setPaymentIntentId(paymentIntent.paymentIntentId);
       setPaymentError(null);
@@ -321,6 +372,7 @@ export default function CleanerBookScreen() {
       setClientSecret(null);
       setPaymentIntentId(null);
       setHoldId(null);
+      setPreparedHold(null);
     },
   });
 
@@ -338,10 +390,16 @@ export default function CleanerBookScreen() {
   const effectiveSelectedAddressId = showNewAddress
     ? null
     : selectedAddressId ?? initialAddressSelection?.selectedAddressId ?? null;
-  const effectiveInstructions =
-    !showNewAddress && selectedAddressId === null && instructions === ''
-      ? (initialAddressSelection?.accessInstructions ?? '')
-      : instructions;
+  const effectiveInstructions = propertyDetails.accessInstructions;
+
+  useEffect(() => {
+    if (didHydrateProperty || showNewAddress || !initialAddressSelection) return;
+    const selected = savedAddresses.find((address) => address.id === initialAddressSelection.selectedAddressId);
+    if (!selected) return;
+    setSelectedAddressId(selected.id);
+    setPropertyDetails(addressToPropertyForm(selected));
+    setDidHydrateProperty(true);
+  }, [didHydrateProperty, initialAddressSelection, savedAddresses, showNewAddress]);
 
   const timeSlots = useMemo(
     () => getAvailabilitySlots(availabilityData),
@@ -349,9 +407,20 @@ export default function CleanerBookScreen() {
   );
 
   const rate = cleaner?.hourlyRate ?? cleaner?.baseRate ?? 0;
-  const subtotalCents = Math.round(rate * duration * 100);
-  const platformFeeCents = Math.round(subtotalCents * PLATFORM_FEE_RATE);
-  const totalCents = subtotalCents + platformFeeCents;
+  const estimatedSubtotalCents = Math.round(rate * duration * 100);
+  const estimatedPlatformFeeCents = Math.round(estimatedSubtotalCents * PLATFORM_FEE_RATE);
+  const {
+    subtotalCents,
+    suppliesSurchargeCents,
+    recurringDiscountCents,
+    platformFeeCents,
+    creditAppliedCents,
+    customerTotalCents: totalCents,
+  } = resolveCheckoutPricing(
+    preparedHold?.pricing,
+    estimatedSubtotalCents,
+    estimatedPlatformFeeCents,
+  );
   const hasAddresses = savedAddresses.length > 0;
   const recurrenceSummary = formatBookingRecurrenceSummary(recurrence);
   const showAddressStep = Boolean(selectedTime);
@@ -367,6 +436,7 @@ export default function CleanerBookScreen() {
     setCardComplete(false);
     setHoldError(null);
     setPaymentError(null);
+    setPreparedHold(null);
   }, []);
 
   useEffect(() => {
@@ -479,6 +549,20 @@ export default function CleanerBookScreen() {
       return;
     }
 
+    const address = getAddress();
+    const propertyValidationError = validatePropertyForm({
+      ...propertyDetails,
+      street: address.street,
+      unit: address.unit ?? '',
+      city: address.city,
+      state: address.state,
+      zip: address.zip,
+    });
+    if (propertyValidationError) {
+      Alert.alert('Check property details', propertyValidationError);
+      return;
+    }
+
     if (!stripePublishableKey) {
       Alert.alert(
         'Payments unavailable',
@@ -488,7 +572,7 @@ export default function CleanerBookScreen() {
     }
 
     prepareCheckoutMutation.mutate();
-  }, [hasValidAddress, prepareCheckoutMutation, selectedTime]);
+  }, [getAddress, hasValidAddress, prepareCheckoutMutation, propertyDetails, selectedTime]);
 
   const handleConfirmAndPay = useCallback(async () => {
     if (!clientSecret || !holdId || !paymentIntentId) {
@@ -543,6 +627,7 @@ export default function CleanerBookScreen() {
     }
 
     const confirmedPaymentIntentId = result.paymentIntent?.id ?? paymentIntentId;
+    const property = buildBookingPropertyDetails(propertyDetails);
 
     try {
       let booking = null;
@@ -553,7 +638,15 @@ export default function CleanerBookScreen() {
             holdId,
             paymentIntentId: confirmedPaymentIntentId,
             address,
-            accessInstructions: effectiveInstructions || undefined,
+            accessInstructions: property.accessInstructions,
+            parkingInfo: property.parkingInfo,
+            specialInstructions: property.specialInstructions,
+            cleaningChecklist: property.cleaningChecklist,
+            propertyLabel: property.propertyLabel,
+            propertyType: property.propertyType,
+            squareFeet: property.squareFeet,
+            photoUrls: property.photoUrls,
+            petInfo: property.petInfo,
           });
           break;
         } catch (error) {
@@ -572,15 +665,43 @@ export default function CleanerBookScreen() {
         throw new Error('Booking confirmation is still processing.');
       }
 
-      if (saveAddressPreference && !effectiveSelectedAddressId) {
+      if (effectiveSelectedAddressId) {
+        try {
+          await updateAddress(effectiveSelectedAddressId, {
+            label: propertyDetails.label.trim() || undefined,
+            propertyType: propertyDetails.propertyType || undefined,
+            bedrooms: Number(propertyDetails.bedrooms),
+            bathrooms: Number(propertyDetails.bathrooms),
+            squareFeet: propertyDetails.squareFeet.trim() ? Number(propertyDetails.squareFeet) : undefined,
+            accessInstructions: effectiveInstructions || undefined,
+            parkingInfo: propertyDetails.parkingInfo.trim() || undefined,
+            specialInstructions: propertyDetails.specialInstructions.trim() || undefined,
+            cleaningChecklist: propertyDetails.cleaningChecklist,
+            photoUrls: parsePhotoUrls(propertyDetails.photoUrlsText),
+            petInfo: buildPetInfo(propertyDetails),
+          });
+        } catch {
+          // Property persistence is non-blocking after a confirmed booking.
+        }
+      } else if (saveAddressPreference) {
         try {
           await createAddress({
+            label: propertyDetails.label.trim() || undefined,
+            propertyType: propertyDetails.propertyType || undefined,
             street: address.street,
             unit: address.unit,
             city: address.city,
             state: address.state,
             zip: address.zip,
+            bedrooms: Number(propertyDetails.bedrooms),
+            bathrooms: Number(propertyDetails.bathrooms),
+            squareFeet: propertyDetails.squareFeet.trim() ? Number(propertyDetails.squareFeet) : undefined,
             accessInstructions: effectiveInstructions || undefined,
+            parkingInfo: propertyDetails.parkingInfo.trim() || undefined,
+            specialInstructions: propertyDetails.specialInstructions.trim() || undefined,
+            cleaningChecklist: propertyDetails.cleaningChecklist,
+            photoUrls: parsePhotoUrls(propertyDetails.photoUrlsText),
+            petInfo: buildPetInfo(propertyDetails),
             isDefault: true,
           });
         } catch {
@@ -607,6 +728,7 @@ export default function CleanerBookScreen() {
     paymentIntentId,
     saveAddressPreference,
     activeSavedPaymentMethodId,
+    propertyDetails,
     useNewPaymentMethod,
   ]);
 
@@ -730,8 +852,10 @@ export default function CleanerBookScreen() {
                       style={[styles.addressCard, selected && styles.addressCardActive]}
                       onPress={() => {
                         setSelectedAddressId(address.id);
-                        setInstructions(address.accessInstructions ?? '');
+                        setPropertyDetails(addressToPropertyForm(address));
+                        setShowNewAddress(false);
                         setPaymentError(null);
+                        resetCheckout();
                       }}
                       activeOpacity={0.7}
                     >
@@ -763,9 +887,10 @@ export default function CleanerBookScreen() {
                   style={styles.linkButton}
                   onPress={() => {
                     setSelectedAddressId(null);
-                    setInstructions('');
+                    setPropertyDetails(createEmptyPropertyForm());
                     setShowNewAddress(true);
                     setPaymentError(null);
+                    resetCheckout();
                   }}
                   activeOpacity={0.7}
                 >
@@ -782,6 +907,7 @@ export default function CleanerBookScreen() {
                   onChangeText={(value) => {
                     setStreet(value);
                     setPaymentError(null);
+                    resetCheckout();
                   }}
                 />
                 <TextInput
@@ -789,7 +915,10 @@ export default function CleanerBookScreen() {
                   placeholder="Unit (optional)"
                   placeholderTextColor={colors.muted}
                   value={unit}
-                  onChangeText={setUnit}
+                  onChangeText={(value) => {
+                    setUnit(value);
+                    resetCheckout();
+                  }}
                 />
                 <View style={styles.inputRow}>
                   <View style={styles.inputCellWide}>
@@ -815,6 +944,7 @@ export default function CleanerBookScreen() {
                       onChangeText={(value) => {
                         setZip(value);
                         setPaymentError(null);
+                        resetCheckout();
                       }}
                       keyboardType="number-pad"
                     />
@@ -844,7 +974,13 @@ export default function CleanerBookScreen() {
                     style={styles.linkButton}
                     onPress={() => {
                       setShowNewAddress(false);
+                      const selected = savedAddresses.find((address) => address.id === effectiveSelectedAddressId) ?? savedAddresses[0];
+                      if (selected) {
+                        setSelectedAddressId(selected.id);
+                        setPropertyDetails(addressToPropertyForm(selected));
+                      }
                       setPaymentError(null);
+                      resetCheckout();
                     }}
                     activeOpacity={0.7}
                   >
@@ -854,20 +990,19 @@ export default function CleanerBookScreen() {
               </View>
             )}
 
-            <View style={styles.accessInstructionsBlock}>
-              <Text style={styles.sectionLabel}>Access instructions</Text>
-              <TextInput
-                style={[styles.input, styles.instructionsInput]}
-                placeholder="Gate code, parking, or anything the cleaner should know"
-                placeholderTextColor={colors.muted}
-                multiline
-                value={effectiveInstructions}
-                onChangeText={(value) => {
-                  setInstructions(value);
-                  setPaymentError(null);
-                }}
-              />
-            </View>
+            <BookingPropertyDetailsEditor
+              value={propertyDetails}
+              onChange={(next) => {
+                setPropertyDetails(next);
+                setPaymentError(null);
+                resetCheckout();
+              }}
+              bringSupplies={bringSupplies}
+              onBringSuppliesChange={(next) => {
+                setBringSupplies(next);
+                resetCheckout();
+              }}
+            />
           </BookingStepCard>
         )}
 
@@ -1003,6 +1138,14 @@ export default function CleanerBookScreen() {
             <Text style={styles.summaryValue}>{recurrenceSummary}</Text>
           </View>
           <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Property</Text>
+            <Text style={styles.summaryValue}>{propertyDetails.bedrooms} BR · {propertyDetails.bathrooms} BA</Text>
+          </View>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Supplies</Text>
+            <Text style={styles.summaryValue}>{bringSupplies ? 'Cleaner brings supplies' : 'Customer provides supplies'}</Text>
+          </View>
+          <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>First visit</Text>
             <Text style={styles.summaryValue}>
               {selectedTime
@@ -1023,6 +1166,30 @@ export default function CleanerBookScreen() {
               {formatUsdFromCents(platformFeeCents)}
             </Text>
           </View>
+          {suppliesSurchargeCents > 0 ? (
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Cleaner supplies</Text>
+              <Text style={styles.summaryValue}>
+                {formatUsdFromCents(suppliesSurchargeCents)}
+              </Text>
+            </View>
+          ) : null}
+          {recurringDiscountCents > 0 ? (
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Recurring discount</Text>
+              <Text style={styles.summaryValue}>
+                -{formatUsdFromCents(recurringDiscountCents)}
+              </Text>
+            </View>
+          ) : null}
+          {creditAppliedCents > 0 ? (
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Referral credit</Text>
+              <Text style={styles.summaryValue}>
+                -{formatUsdFromCents(creditAppliedCents)}
+              </Text>
+            </View>
+          ) : null}
           <View style={[styles.summaryRow, styles.summaryTotalRow]}>
             <Text style={styles.summaryTotalLabel}>Total</Text>
             <Text style={styles.summaryTotalValue}>
@@ -1233,10 +1400,6 @@ const styles = StyleSheet.create({
     color: colors.slate600,
     backgroundColor: colors.slate100,
   },
-  instructionsInput: {
-    minHeight: 84,
-    textAlignVertical: 'top',
-  },
   checkboxRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1272,9 +1435,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: colors.forest700,
-  },
-  accessInstructionsBlock: {
-    gap: 8,
   },
   savedPaymentList: {
     gap: 10,

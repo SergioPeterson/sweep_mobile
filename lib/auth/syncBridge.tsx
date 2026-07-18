@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { apiClient } from '../api/client';
 import { useAuthStore } from '../stores/authStore';
 import { resolvePlatformRole } from './roles';
+import { parseReferralCode } from './referralCode';
 
 export function PlatformSyncBridge() {
   const { isLoaded, isSignedIn, userId } = useAuth();
@@ -32,6 +33,7 @@ export function PlatformSyncBridge() {
       firstName: user.firstName ?? undefined,
       lastName: user.lastName ?? undefined,
       role,
+      referralCode: parseReferralCode(user.unsafeMetadata?.referralCode),
     };
   }, [isLoaded, isSignedIn, user, userId]);
 

@@ -7,13 +7,17 @@ import {
   TextInput,
   Alert,
   Linking,
+  Switch,
 } from 'react-native';
 import { useState, useEffect } from 'react';
+import { useCallback } from 'react';
 import { useAuth } from '@clerk/clerk-expo';
 import { router } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { colors } from '@/lib/constants/colors';
 import { Avatar, Button, Card, LoadingScreen, StickyBottomBar } from '@/components/ui';
+import { unregisterDevicePush } from '@/components/notifications/DevicePushBridge';
+import { ProfilePhotoUploader } from '@/components/account/ProfilePhotoUploader';
 import {
   getCleanerProfile,
   saveCleanerProfile,
@@ -24,7 +28,9 @@ import {
   CLEANER_SERVICE_OPTIONS,
   isValidSfZip,
   toCleanerProfilePayload,
+  isValidHomeSizePrice,
 } from '@/lib/cleaner/onboarding';
+import { useStripeConnectReturn } from '@/hooks/useStripeConnectReturn';
 
 const MIN_RATE = 25;
 const MAX_RATE = 150;
@@ -51,6 +57,17 @@ export default function CleanerProfileScreen() {
   const [selectedServices, setSelectedServices] = useState<CleanerServiceType[]>([]);
   const [minHours, setMinHours] = useState(3);
   const [zip, setZip] = useState('');
+  const [petFriendly, setPetFriendly] = useState(false);
+  const [petPreferenceNotes, setPetPreferenceNotes] = useState('');
+  const [bringsOwnSupplies, setBringsOwnSupplies] = useState(false);
+  const [suppliesSurcharge, setSuppliesSurcharge] = useState('0');
+  const [suppliesDescription, setSuppliesDescription] = useState('');
+  const [homeSizePrices, setHomeSizePrices] = useState<Array<{
+    bedrooms: string;
+    bathrooms: string;
+    flatPrice: string;
+  }>>([]);
+  const [awaitingStripe, setAwaitingStripe] = useState(false);
   const [dirty, setDirty] = useState(false);
 
   const profileQuery = useQuery({
@@ -73,6 +90,7 @@ export default function CleanerProfileScreen() {
   const stripeMutation = useMutation({
     mutationFn: startStripeConnect,
     onSuccess: async ({ url }) => {
+      setAwaitingStripe(true);
       await Linking.openURL(url);
     },
     onError: (err: Error) => {
@@ -80,15 +98,42 @@ export default function CleanerProfileScreen() {
     },
   });
 
+  const handleStripeConnected = useCallback(() => {
+    setAwaitingStripe(false);
+    void queryClient.invalidateQueries({ queryKey: ['cleaner-profile'] });
+    Alert.alert('Stripe connected', 'Your payout account is ready.');
+  }, [queryClient]);
+  const handleStripeCheckError = useCallback((error: unknown) => {
+    Alert.alert(
+      'Could not verify Stripe setup',
+      error instanceof Error ? error.message : 'Check your connection and try again.',
+    );
+  }, []);
+  useStripeConnectReturn({
+    enabled: awaitingStripe,
+    onConnected: handleStripeConnected,
+    onError: handleStripeCheckError,
+  });
+
   // Load profile data into form
   useEffect(() => {
     if (!profileQuery.data) return;
     const p = profileQuery.data.cleaner;
     setBio(p.bio);
-    setRateDollars(p.baseRate > 0 ? Math.round(p.baseRate / 100) : 45);
+    setRateDollars(p.baseRate > 0 ? p.baseRate : 45);
     setSelectedServices(p.services.map((s) => s.type as CleanerServiceType));
     setMinHours(p.minHours > 0 ? p.minHours : 3);
     setZip(p.locationZip || '');
+    setPetFriendly(p.petFriendly ?? false);
+    setPetPreferenceNotes(p.petPreferenceNotes ?? '');
+    setBringsOwnSupplies(p.supplies?.bringsOwnSupplies ?? false);
+    setSuppliesSurcharge(String(p.supplies?.surcharge ?? 0));
+    setSuppliesDescription(p.supplies?.description ?? '');
+    setHomeSizePrices((p.homeSizePrices ?? []).map((price) => ({
+      bedrooms: String(price.bedrooms),
+      bathrooms: String(price.bathrooms),
+      flatPrice: String(price.flatPrice),
+    })));
   }, [profileQuery.data]);
 
   const markDirty = () => { if (!dirty) setDirty(true); };
@@ -124,6 +169,18 @@ export default function CleanerProfileScreen() {
       return;
     }
 
+    const parsedHomeSizePrices = homeSizePrices
+      .filter((price) => price.bedrooms || price.bathrooms || price.flatPrice)
+      .map((price) => ({
+        bedrooms: Number(price.bedrooms),
+        bathrooms: Number(price.bathrooms),
+        flatPriceDollars: Number(price.flatPrice),
+      }));
+    if (parsedHomeSizePrices.some((price) => !isValidHomeSizePrice(price))) {
+      Alert.alert('Invalid flat price', 'Bedrooms must be 0-6, bathrooms 1-5, and price must be greater than $0.');
+      return;
+    }
+
     const payload = toCleanerProfilePayload({
       bio,
       baseRateDollars: rateDollars,
@@ -133,6 +190,12 @@ export default function CleanerProfileScreen() {
       locationLat: 37.7749,
       locationLng: -122.4194,
       services: selectedServices,
+      petFriendly,
+      petPreferenceNotes,
+      bringsOwnSupplies,
+      suppliesSurchargeDollars: Number(suppliesSurcharge) || 0,
+      suppliesDescription,
+      homeSizePrices: parsedHomeSizePrices,
     });
 
     saveMutation.mutate(payload);
@@ -144,7 +207,10 @@ export default function CleanerProfileScreen() {
       {
         text: 'Sign out',
         style: 'destructive',
-        onPress: () => signOut(),
+        onPress: async () => {
+          await unregisterDevicePush().catch(() => undefined);
+          await signOut();
+        },
       },
     ]);
   };
@@ -174,6 +240,7 @@ export default function CleanerProfileScreen() {
           <Text style={styles.name}>
             {profile ? `${profile.firstName} ${profile.lastName}` : ''}
           </Text>
+          <ProfilePhotoUploader />
           {profile && profile.rating > 0 && (
             <Text style={styles.ratingText}>
               {profile.rating.toFixed(1)} {'\u2605'} ({profile.reviewCount})
@@ -242,6 +309,47 @@ export default function CleanerProfileScreen() {
           })}
         </View>
 
+        <Text style={styles.sectionLabel}>Booking Preferences</Text>
+        <Card style={styles.preferenceCard}>
+          <View style={styles.preferenceRow}>
+            <View style={styles.preferenceCopy}>
+              <Text style={styles.preferenceTitle}>Pet friendly</Text>
+              <Text style={styles.preferenceDescription}>Allow customers with saved pets to find you</Text>
+            </View>
+            <Switch value={petFriendly} onValueChange={(value) => { setPetFriendly(value); markDirty(); }} />
+          </View>
+          {petFriendly ? (
+            <TextInput style={styles.preferenceInput} value={petPreferenceNotes} onChangeText={(value) => { setPetPreferenceNotes(value); markDirty(); }} placeholder="Pet preferences or limits" />
+          ) : null}
+          <View style={styles.preferenceDivider} />
+          <View style={styles.preferenceRow}>
+            <View style={styles.preferenceCopy}>
+              <Text style={styles.preferenceTitle}>Bring cleaning supplies</Text>
+              <Text style={styles.preferenceDescription}>Add your supply surcharge to booking totals</Text>
+            </View>
+            <Switch value={bringsOwnSupplies} onValueChange={(value) => { setBringsOwnSupplies(value); markDirty(); }} />
+          </View>
+          {bringsOwnSupplies ? (
+            <>
+              <TextInput style={styles.preferenceInput} value={suppliesSurcharge} onChangeText={(value) => { setSuppliesSurcharge(value.replace(/[^0-9.]/g, '')); markDirty(); }} placeholder="Surcharge in dollars" keyboardType="decimal-pad" />
+              <TextInput style={styles.preferenceInput} value={suppliesDescription} onChangeText={(value) => { setSuppliesDescription(value); markDirty(); }} placeholder="What you bring" />
+            </>
+          ) : null}
+        </Card>
+
+        <Text style={styles.sectionLabel}>Home Size Flat Prices</Text>
+        <Card style={styles.preferenceCard}>
+          {homeSizePrices.map((price, index) => (
+            <View key={`${index}-${price.bedrooms}-${price.bathrooms}`} style={styles.flatPriceRow}>
+              <TextInput style={styles.flatPriceInput} value={price.bedrooms} onChangeText={(value) => { setHomeSizePrices((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, bedrooms: value.replace(/\D/g, '') } : row)); markDirty(); }} placeholder="Beds" keyboardType="number-pad" />
+              <TextInput style={styles.flatPriceInput} value={price.bathrooms} onChangeText={(value) => { setHomeSizePrices((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, bathrooms: value.replace(/\D/g, '') } : row)); markDirty(); }} placeholder="Baths" keyboardType="number-pad" />
+              <TextInput style={styles.flatPriceInput} value={price.flatPrice} onChangeText={(value) => { setHomeSizePrices((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, flatPrice: value.replace(/[^0-9.]/g, '') } : row)); markDirty(); }} placeholder="$ Price" keyboardType="decimal-pad" />
+              <TouchableOpacity onPress={() => { setHomeSizePrices((rows) => rows.filter((_, rowIndex) => rowIndex !== index)); markDirty(); }}><Text style={styles.removePrice}>Remove</Text></TouchableOpacity>
+            </View>
+          ))}
+          <Button title="Add flat price" variant="secondary" size="sm" onPress={() => { setHomeSizePrices((rows) => [...rows, { bedrooms: '', bathrooms: '', flatPrice: '' }]); markDirty(); }} />
+        </Card>
+
         {/* Min hours */}
         <Text style={styles.sectionLabel}>Minimum Hours</Text>
         <View style={styles.hoursRow}>
@@ -304,6 +412,20 @@ export default function CleanerProfileScreen() {
         </Card>
 
         <Card style={styles.utilityCard}>
+          <TouchableOpacity
+            style={styles.utilityRow}
+            activeOpacity={0.7}
+            onPress={() => router.push('/(cleaner)/verification' as never)}
+          >
+            <View style={styles.utilityCopy}>
+              <Text style={styles.utilityLabel}>Background Check & Insurance</Text>
+              <Text style={styles.utilitySublabel}>Submit and review trust verification</Text>
+            </View>
+            <Text style={styles.utilityChevron}>{'>'}</Text>
+          </TouchableOpacity>
+
+          <View style={styles.utilityDivider} />
+
           <TouchableOpacity
             style={styles.utilityRow}
             activeOpacity={0.7}
@@ -503,6 +625,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
   },
+  preferenceCard: { gap: 12 },
+  preferenceRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  preferenceCopy: { flex: 1 },
+  preferenceTitle: { fontSize: 15, fontWeight: '600', color: colors.foreground },
+  preferenceDescription: { fontSize: 12, color: colors.muted, marginTop: 2 },
+  preferenceDivider: { height: 1, backgroundColor: colors.border },
+  preferenceInput: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 10, color: colors.foreground },
+  flatPriceRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  flatPriceInput: { flex: 1, minWidth: 54, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 8, color: colors.foreground },
+  removePrice: { fontSize: 12, color: colors.error },
   hoursPill: {
     width: 52,
     height: 44,

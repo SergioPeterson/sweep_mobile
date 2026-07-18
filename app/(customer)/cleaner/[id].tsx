@@ -121,6 +121,25 @@ export default function CleanerProfileScreen() {
         </View>
       ) : null}
 
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Trust & preferences</Text>
+        <View style={styles.trustRow}>
+          <Text style={styles.trustBadge}>
+            {cleaner.backgroundCheckVerified ? '✓ Background verified' : 'Background pending'}
+          </Text>
+          <Text style={styles.trustBadge}>
+            {cleaner.independentlyInsured ? '✓ Independently insured' : 'Sweep coverage'}
+          </Text>
+          {cleaner.petFriendly ? <Text style={styles.trustBadge}>Pet friendly</Text> : null}
+          {cleaner.bringsOwnSupplies ? (
+            <Text style={styles.trustBadge}>
+              Brings supplies{cleaner.suppliesSurcharge ? ` (+${formatUsd(cleaner.suppliesSurcharge)})` : ''}
+            </Text>
+          ) : null}
+        </View>
+        {cleaner.petPreferenceNotes ? <Text style={styles.preferenceNote}>{cleaner.petPreferenceNotes}</Text> : null}
+      </View>
+
       {/* Rate */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Rate</Text>
@@ -255,6 +274,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  trustRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  trustBadge: { fontSize: 12, color: colors.forest700, backgroundColor: colors.forest50, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12 },
+  preferenceNote: { fontSize: 13, color: colors.muted, marginTop: 8 },
   listContent: {
     paddingBottom: 100,
   },

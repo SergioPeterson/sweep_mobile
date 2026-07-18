@@ -11,8 +11,11 @@ import { useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { colors } from '@/lib/constants/colors';
 import { Button, Card, StatusBadge, LoadingScreen } from '@/components/ui';
+import { CustomerBookingActions } from '@/components/booking';
+import { BookingScheduleManager } from '@/components/booking/BookingScheduleManager';
 import { getBookingById, cancelBooking, type Booking } from '@/lib/api/bookings';
-import { formatUsdFromCents } from '@/lib/format';
+import { formatUsd } from '@/lib/format';
+import { getBookingPriceBreakdown } from '@/lib/booking/pricing';
 
 const CANCELLABLE_STATUSES = ['confirmed', 'in_progress'];
 
@@ -109,13 +112,11 @@ export default function BookingDetailScreen() {
   const canCancel = CANCELLABLE_STATUSES.includes(booking.status);
   const hours = booking.hours ?? computeHours(booking.startTime, booking.endTime);
 
-  // Reverse-engineer pricing: total is in cents
-  // totalCents = subtotal + fee; fee = subtotal * 0.08
-  // totalCents = subtotal * 1.08 => subtotal = total / 1.08
-  const totalCents = booking.total;
-  const subtotalCents = Math.round(totalCents / 1.08);
-  const platformFeeCents = totalCents - subtotalCents;
-  const hourlyRateCents = hours > 0 ? Math.round(subtotalCents / hours) : 0;
+  const price = getBookingPriceBreakdown({
+    total: booking.total,
+    hours,
+    pricing: booking.pricing,
+  });
 
   const address = booking.address;
   const addressString = address
@@ -183,25 +184,46 @@ export default function BookingDetailScreen() {
         <Text style={styles.cardTitle}>Price Breakdown</Text>
         <View style={styles.priceRow}>
           <Text style={styles.priceLabel}>
-            Base ({hours}h x {formatUsdFromCents(hourlyRateCents)}/hr)
+            Base ({hours}h x {formatUsd(price.hourlyRate)}/hr)
           </Text>
           <Text style={styles.priceValue}>
-            {formatUsdFromCents(subtotalCents)}
+            {formatUsd(price.subtotal)}
           </Text>
         </View>
         <View style={styles.priceRow}>
           <Text style={styles.priceLabel}>Platform fee (8%)</Text>
           <Text style={styles.priceValue}>
-            {formatUsdFromCents(platformFeeCents)}
+            {formatUsd(price.platformFee)}
           </Text>
         </View>
+        {price.creditApplied > 0 ? (
+          <View style={styles.priceRow}>
+            <Text style={styles.priceLabel}>Referral credit</Text>
+            <Text style={styles.priceValue}>-{formatUsd(price.creditApplied)}</Text>
+          </View>
+        ) : null}
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>Total</Text>
           <Text style={styles.totalValue}>
-            {formatUsdFromCents(totalCents)}
+            {formatUsd(price.total)}
           </Text>
         </View>
       </Card>
+
+      <BookingScheduleManager
+        booking={booking}
+        onChanged={async () => {
+          await queryClient.invalidateQueries({ queryKey: ['booking', id] });
+          await queryClient.invalidateQueries({ queryKey: ['myBookings'] });
+          await refetch();
+        }}
+      />
+
+      <Button
+        title="Message cleaner"
+        variant="secondary"
+        onPress={() => router.push(`/(customer)/booking/${booking.id}/messages` as never)}
+      />
 
       {/* Cancel button */}
       {canCancel && (
@@ -214,6 +236,15 @@ export default function BookingDetailScreen() {
           />
         </View>
       )}
+
+      <CustomerBookingActions
+        booking={booking}
+        onChanged={async () => {
+          await queryClient.invalidateQueries({ queryKey: ['booking', id] });
+          await queryClient.invalidateQueries({ queryKey: ['myBookings'] });
+          await refetch();
+        }}
+      />
 
       {/* Booked on */}
       <Text style={styles.createdAt}>

@@ -16,7 +16,14 @@ export function getMobileRouteForNotificationLink(
     /^\/customer\/bookings\/([^/]+)\/messages$/,
   );
   if (customerBookingMessagesMatch) {
-    return `/(customer)/booking/${customerBookingMessagesMatch[1]}`;
+    return `/(customer)/booking/${customerBookingMessagesMatch[1]}/messages`;
+  }
+
+  const cleanerBookingMessagesMatch = pathname.match(
+    /^\/cleaner\/bookings\/([^/]+)\/messages$/,
+  );
+  if (cleanerBookingMessagesMatch) {
+    return `/(cleaner)/booking/${cleanerBookingMessagesMatch[1]}/messages`;
   }
 
   const customerBookingMatch = pathname.match(/^\/customer\/bookings\/([^/]+)$/);
@@ -47,6 +54,16 @@ export function getMobileRouteForNotificationLink(
   if (pathname === '/cleaner/dashboard') {
     return '/(cleaner)/dashboard';
   }
+
+  if (pathname === '/cleaner/earnings') {
+    return '/(cleaner)/earnings';
+  }
+
+  if (pathname === '/admin/notifications') return '/(admin)/notifications';
+  if (pathname === '/admin/users') return '/(admin)/users';
+  if (pathname === '/admin/disputes') return '/(admin)/disputes';
+  const adminMessageMatch = pathname.match(/^\/admin\/bookings\/([^/]+)\/messages$/);
+  if (adminMessageMatch) return `/(admin)/booking/${adminMessageMatch[1]}/messages`;
 
   return null;
 }

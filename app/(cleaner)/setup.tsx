@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
   Linking,
 } from 'react-native';
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { colors } from '@/lib/constants/colors';
@@ -32,6 +32,7 @@ import {
   startStripeConnect,
   type CleanerServiceType,
 } from '@/lib/api/cleaners';
+import { useStripeConnectReturn } from '@/hooks/useStripeConnectReturn';
 
 const TOTAL_STEPS = 9;
 const MIN_RATE = 25;
@@ -57,6 +58,7 @@ export default function CleanerSetupScreen() {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [awaitingStripe, setAwaitingStripe] = useState(false);
 
   // Form state
   const [rateDollars, setRateDollars] = useState(45);
@@ -98,7 +100,7 @@ export default function CleanerSetupScreen() {
       }
 
       // Pre-fill from existing profile
-      if (p.baseRate > 0) setRateDollars(Math.round(p.baseRate / 100));
+      if (p.baseRate > 0) setRateDollars(p.baseRate);
       if (p.services.length > 0) {
         setSelectedServices(p.services.map((s) => s.type as CleanerServiceType));
       }
@@ -213,8 +215,8 @@ export default function CleanerSetupScreen() {
     setSaving(true);
     try {
       const { url } = await startStripeConnect();
+      setAwaitingStripe(true);
       await Linking.openURL(url);
-      goNext();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Could not start Stripe setup.';
       Alert.alert('Error', msg);
@@ -222,6 +224,23 @@ export default function CleanerSetupScreen() {
       setSaving(false);
     }
   };
+
+  const handleStripeConnected = useCallback(() => {
+    setAwaitingStripe(false);
+    void queryClient.invalidateQueries({ queryKey: ['cleaner-profile'] });
+    setStep((current) => Math.min(current + 1, TOTAL_STEPS));
+  }, [queryClient]);
+  const handleStripeCheckError = useCallback((error: unknown) => {
+    Alert.alert(
+      'Could not verify Stripe setup',
+      error instanceof Error ? error.message : 'Check your connection and try again.',
+    );
+  }, []);
+  useStripeConnectReturn({
+    enabled: awaitingStripe,
+    onConnected: handleStripeConnected,
+    onError: handleStripeCheckError,
+  });
 
   const handleFinish = () => {
     queryClient.invalidateQueries({ queryKey: ['cleaner-profile'] });

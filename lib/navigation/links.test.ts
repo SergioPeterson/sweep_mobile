@@ -8,12 +8,15 @@ describe('mobile notification link routing', () => {
     );
   });
 
-  it('maps customer booking message links back to the booking detail when messages are not yet a dedicated screen', () => {
+  it('maps booking message links into the role-specific mobile thread', () => {
     expect(
       getMobileRouteForNotificationLink(
         'https://app.sweepcleaning.com/customer/bookings/booking_123/messages',
       ),
-    ).toBe('/(customer)/booking/booking_123');
+    ).toBe('/(customer)/booking/booking_123/messages');
+    expect(
+      getMobileRouteForNotificationLink('/cleaner/bookings/booking_123/messages'),
+    ).toBe('/(cleaner)/booking/booking_123/messages');
   });
 
   it('maps settings and notification inbox links for each role', () => {
@@ -29,10 +32,19 @@ describe('mobile notification link routing', () => {
     expect(getMobileRouteForNotificationLink('/cleaner/notifications')).toBe(
       '/(cleaner)/notifications',
     );
+		expect(getMobileRouteForNotificationLink('/cleaner/earnings')).toBe(
+			'/(cleaner)/earnings',
+		);
   });
 
   it('returns null for unsupported links', () => {
     expect(getMobileRouteForNotificationLink('/admin/bookings/booking_123')).toBeNull();
     expect(getMobileRouteForNotificationLink(null)).toBeNull();
+  });
+
+  it('maps admin notification links into mobile operations routes', () => {
+    expect(getMobileRouteForNotificationLink('/admin/notifications')).toBe('/(admin)/notifications');
+    expect(getMobileRouteForNotificationLink('/admin/users')).toBe('/(admin)/users');
+    expect(getMobileRouteForNotificationLink('/admin/bookings/booking-1/messages')).toBe('/(admin)/booking/booking-1/messages');
   });
 });
