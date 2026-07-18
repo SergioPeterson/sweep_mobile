@@ -22,21 +22,14 @@ jobs:
         language:
           - javascript-typescript
     steps:
-      - name: Skip when code scanning is unavailable for this repository
-        if: github.event.repository.private == true && vars.ENABLE_GHAS_SECURITY_CHECKS != 'true'
-        run: echo "Skipping CodeQL because GitHub Advanced Security is not enabled for this private repository."
-
       - name: Checkout
-        if: github.event.repository.private == false || vars.ENABLE_GHAS_SECURITY_CHECKS == 'true'
         uses: actions/checkout@v4
 
       - name: Initialize CodeQL
-        if: github.event.repository.private == false || vars.ENABLE_GHAS_SECURITY_CHECKS == 'true'
         uses: github/codeql-action/init@v3
         with:
           languages: ${{ matrix.language }}
           build-mode: none
 
       - name: Perform CodeQL Analysis
-        if: github.event.repository.private == false || vars.ENABLE_GHAS_SECURITY_CHECKS == 'true'
         uses: github/codeql-action/analyze@v3

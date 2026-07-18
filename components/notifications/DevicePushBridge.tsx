@@ -68,12 +68,19 @@ export function DevicePushBridge() {
   }, [isLoaded, isSignedIn]);
 
   useEffect(() => {
-    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+    const openNotification = (response: Notifications.NotificationResponse | null) => {
+      if (!response) return;
       const url = response.notification.request.content.data.url;
       if (typeof url !== 'string') return;
       const route = getMobileRouteForNotificationLink(url);
-      if (route) router.push(route as never);
-    });
+      if (route) {
+        router.push(route as never);
+        void Notifications.clearLastNotificationResponseAsync();
+      }
+    };
+
+    void Notifications.getLastNotificationResponseAsync().then(openNotification);
+    const subscription = Notifications.addNotificationResponseReceivedListener(openNotification);
     return () => subscription.remove();
   }, [router]);
 

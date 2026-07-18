@@ -11,16 +11,10 @@ jobs:
   dependency-review:
     runs-on: ubuntu-latest
     steps:
-      - name: Skip when dependency review is unavailable for this repository
-        if: github.event.repository.private == true && vars.ENABLE_GHAS_SECURITY_CHECKS != 'true'
-        run: echo "Skipping dependency review because GitHub Advanced Security is not enabled for this private repository."
-
       - name: Checkout
-        if: github.event.repository.private == false || vars.ENABLE_GHAS_SECURITY_CHECKS == 'true'
         uses: actions/checkout@v4
 
       - name: Dependency Review
-        if: github.event.repository.private == false || vars.ENABLE_GHAS_SECURITY_CHECKS == 'true'
         uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: high

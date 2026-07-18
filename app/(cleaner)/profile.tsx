@@ -10,6 +10,7 @@ import {
   Switch,
 } from 'react-native';
 import { useState, useEffect } from 'react';
+import { useCallback } from 'react';
 import { useAuth } from '@clerk/clerk-expo';
 import { router } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -29,6 +30,7 @@ import {
   toCleanerProfilePayload,
   isValidHomeSizePrice,
 } from '@/lib/cleaner/onboarding';
+import { useStripeConnectReturn } from '@/hooks/useStripeConnectReturn';
 
 const MIN_RATE = 25;
 const MAX_RATE = 150;
@@ -65,6 +67,7 @@ export default function CleanerProfileScreen() {
     bathrooms: string;
     flatPrice: string;
   }>>([]);
+  const [awaitingStripe, setAwaitingStripe] = useState(false);
   const [dirty, setDirty] = useState(false);
 
   const profileQuery = useQuery({
@@ -87,12 +90,20 @@ export default function CleanerProfileScreen() {
   const stripeMutation = useMutation({
     mutationFn: startStripeConnect,
     onSuccess: async ({ url }) => {
+      setAwaitingStripe(true);
       await Linking.openURL(url);
     },
     onError: (err: Error) => {
       Alert.alert('Error', err.message || 'Could not start Stripe setup.');
     },
   });
+
+  const handleStripeConnected = useCallback(() => {
+    setAwaitingStripe(false);
+    void queryClient.invalidateQueries({ queryKey: ['cleaner-profile'] });
+    Alert.alert('Stripe connected', 'Your payout account is ready.');
+  }, [queryClient]);
+  useStripeConnectReturn({ enabled: awaitingStripe, onConnected: handleStripeConnected });
 
   // Load profile data into form
   useEffect(() => {

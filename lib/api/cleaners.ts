@@ -333,7 +333,7 @@ export async function submitCleanerInsurance(payload: {
 }
 
 export async function startStripeConnect(): Promise<{ url: string; expiresAt: string }> {
-  const response = await apiClient.post('/cleaner/stripe-connect', {});
+  const response = await apiClient.post('/cleaner/stripe-connect', { returnTo: 'mobile' });
   return response.data;
 }
 
